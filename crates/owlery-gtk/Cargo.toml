@@ -1,0 +1,55 @@
+# The window. Everything else in the workspace is deliberately GTK-free so the
+# daemon can link it headless; this crate is the one place the toolkit appears,
+# and the binary users actually launch.
+
+[package]
+name = "owlery-gtk"
+description = "Owlery's GTK4 desktop application"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "owlery_gtk"
+path = "src/lib.rs"
+
+[[bin]]
+name = "owlery"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+roxmltree.workspace = true
+owlery-theme = { path = "../owlery-theme" }
+owlery-settings = { path = "../owlery-settings" }
+owlery-transport = { path = "../owlery-transport" }
+# For JobView and the bus constants. The daemon is split into a library and a
+# thin binary precisely so the window can be a client without redeclaring the
+# wire types — two copies of a wire format is how a wire format drifts.
+owlery-daemon = { path = "../owlery-daemon" }
+# Bookmarks are the user's own file, hand-editable and worth round-tripping
+# exactly; see `bookmarks` on why a file that will not parse is never rewritten.
+serde = { workspace = true }
+serde_json = { workspace = true }
+zbus = { workspace = true }
+futures = { workspace = true }
+directories = { workspace = true }
+gtk4 = { workspace = true }
+# The probe is async and the openssh crate is tokio's. GTK owns the main thread,
+# so the runtime lives on its own and results cross back over a oneshot; see
+# `main.rs` on why the two loops are never merged.
+tokio = { workspace = true, features = ["rt-multi-thread", "sync"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+async-trait = { workspace = true }
+# Test fixtures build well-formed SSH key blobs by hand, because known_hosts
+# rejects a blob that does not name its own type — see `hostkey_view`'s tests.
+base64 = { workspace = true }
+tempfile = "3"

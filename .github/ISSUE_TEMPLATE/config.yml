@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://owlery.io
+    about: Do not open an issue. Email hello@owlery.io so it can be fixed before it is public.

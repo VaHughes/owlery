@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# cargo-deny, as CI's `advisories` job runs it (`cargo deny check advisories`).
+# Only the advisory database is checked so far; licenses, bans and sources
+# would each need a policy written here first.
+
+[advisories]

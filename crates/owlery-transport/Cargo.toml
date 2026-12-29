@@ -1,0 +1,56 @@
+# The transport layer. Library
+# only, no GTK: the daemon links this without dragging in a UI toolkit.
+
+[package]
+name = "owlery-transport"
+description = "Owlery's transport layer: remote filesystems reached over the system ssh"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# For ~/.ssh/config and ~ expansion in Include paths.
+directories = { workspace = true }
+async-trait = { workspace = true }
+futures = { workspace = true }
+thiserror = { workspace = true }
+# For the handful of things this layer knows and its callers cannot see — a
+# best-effort fsync the server declined, say. A no-op without a subscriber.
+tracing = { workspace = true }
+tokio = { workspace = true, features = ["fs", "process"] }
+hmac = { workspace = true }
+sha1 = { workspace = true }
+sha2 = { workspace = true }
+md-5 = { workspace = true }
+base64 = { workspace = true }
+openssh-sftp-client = { workspace = true }
+# Arm B: FTP and FTPS. The one dependency in this crate that brings crypto with
+# it — see `src/ftp.rs` for why that is acceptable here and was not for SSH.
+suppaftp = { workspace = true }
+jiff.workspace = true
+
+# HTTP arms use the same operating-system trust roots as FTPS; redirects are disabled.
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "stream"] }
+tokio-util = { version = "0.7", features = ["io"] }
+url = "2"
+percent-encoding = "2"
+roxmltree = { workspace = true }
+httpdate = "1"
+libc = "0.2"
+time = { version = "0.3", features = ["formatting", "parsing"] }
+
+# No anyhow: the library's public API is TransportError by policy (callers match
+# on which step failed; anyhow would reduce that to string inspection). anyhow
+# is allowed back in as a dev-dependency the day a test actually needs it.
+
+[dev-dependencies]
+owlery-testkit = { path = "../owlery-testkit" }
+# The SFTP client's server message has no constructor, only `Deserialize`.
+serde_json = { workspace = true }
+tempfile = "3"

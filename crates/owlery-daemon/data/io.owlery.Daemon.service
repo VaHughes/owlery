@@ -1,0 +1,19 @@
+# D-Bus session activation. Install to /usr/share/dbus-1/services/.
+#
+# With this file in place the first call to `io.owlery.Daemon` starts the daemon,
+# so a freshly installed Owlery can transfer without anybody running `systemctl`
+# first. `SystemdService` makes the bus ask systemd for the unit rather than
+# running `Exec` itself, which is what keeps the unit's sandbox in force: started
+# by `Exec` alone the daemon would run with none of it.
+#
+# Activation covers "the window asked". It does not cover "nobody asked": an
+# automation that should run with no window open still needs the unit enabled
+# (`systemctl --user enable owlery-daemon`), because nothing calls the bus then.
+#
+# For a packaged install only. A copy in ~/.local/share/dbus-1/services/ would
+# need `Exec` pointing at ~/.local/bin, and the unit beside this file already
+# covers that layout once enabled.
+[D-BUS Service]
+Name=io.owlery.Daemon
+Exec=/usr/bin/owlery-daemon
+SystemdService=owlery-daemon.service

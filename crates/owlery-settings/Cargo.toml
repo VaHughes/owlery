@@ -1,0 +1,27 @@
+# Preferences that both halves of the program need: the window writes them, the
+# daemon obeys them. Its own crate rather than a corner of the daemon library
+# because the dependency has to run in one direction only — the daemon must
+# never learn about the window — and because these are the user's own file,
+# which makes them a thing with rules rather than a struct.
+
+[package]
+name = "owlery-settings"
+description = "Owlery's user preferences, shared by the window and the daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+directories = { workspace = true }
+jiff.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

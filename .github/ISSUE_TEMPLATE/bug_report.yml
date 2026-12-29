@@ -1,0 +1,66 @@
+name: Report a problem
+description: Something failed, or did not do what you expected
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Redact usernames, hostnames, paths, account IDs
+        and tokens, and leave out passwords, keys, vaults and raw logs. Report a
+        security problem by email to hello@owlery.io, not here.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `owlery --version` or `flatpak run io.owlery.Owlery --version`.
+      placeholder: owlery 0.1.0 beta
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build
+      options:
+        - Arch package
+        - Flatpak bundle
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and desktop
+      placeholder: Arch, KDE Plasma on Wayland
+    validations:
+      required: true
+  - type: dropdown
+    id: protocol
+    attributes:
+      label: Protocol
+      options:
+        - SFTP
+        - FTP
+        - FTPS
+        - S3
+        - WebDAV
+        - None or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: Reproduce with files you can lose, if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the exact message Owlery showed.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files left behind
+      description: If a transfer failed, which side had the original, and which files or partial files remained?

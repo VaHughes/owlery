@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!--
+    SPDX-License-Identifier: GPL-3.0-or-later
+
+    The app icon: direction A, the geometric owlet. Settled
+    after the 16 px column decided it — the owlet's two
+    amber eyes survive that size and the perch turns to mush. The perch lockup
+    stays available for the landing page; only one of them could be the icon.
+
+    The geometry is the original drawing,
+    unchanged apart from the group transform that insets it inside the ground.
+
+    This comment sits *inside* the root element, and that is load-bearing rather
+    than stylistic. gdk-pixbuf's SVG loader sniffs a short prefix of the file to
+    recognise the format; a licence header long enough to push `<svg` past it
+    makes the icon fail to load with "Couldn't recognize the image file format"
+    while every system icon still works. Keep `<?xml?>` and `<svg>` adjacent.
+
+    Colour: `#1a1816` is bg_window and `#e8a33d` is accent, both dark-variant
+    tokens in `crates/owlery-theme/src/palette.rs`. They are literals here
+    because an icon file is not a widget — it cannot ask the theme anything, and
+    a launcher draws it on a panel of unknown colour. That is also why the ground
+    is opaque rather than transparent: the plumage is pale, and a transparent
+    icon disappears on a light panel. `scripts/check-no-literal-hex.sh` reads
+    only `.rs` and `.css` under `crates/`, so this file is outside it by
+    construction rather than by exemption.
+
+    `#e8dfd2` is the plumage, the mascot's own colour and not a palette token —
+    the palette describes the window's surfaces, not the bird.
+  -->
+  <rect width="64" height="64" rx="14" fill="#1a1816"/>
+  <g transform="translate(5.7 6.5) scale(0.82)">
+    <path d="M14.5 17 L10 5.5 L23 11.5 Z" fill="#e8dfd2"/>
+    <path d="M49.5 17 L54 5.5 L41 11.5 Z" fill="#e8dfd2"/>
+    <circle cx="32" cy="34" r="23" fill="#e8dfd2"/>
+    <circle cx="23" cy="30" r="9.4" fill="#e8a33d"/>
+    <circle cx="41" cy="30" r="9.4" fill="#e8a33d"/>
+    <circle cx="23" cy="30" r="3.5" fill="#1a1816"/>
+    <circle cx="41" cy="30" r="3.5" fill="#1a1816"/>
+    <path d="M32 38.5 L27.8 45 L36.2 45 Z" fill="#1a1816"/>
+  </g>
+</svg>

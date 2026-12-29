@@ -1,0 +1,909 @@
+/* Owlery's widget styling.
+ *
+ * Not one colour value in this file — every colour is a GTK named colour that
+ * `owlery-theme` defines in a single `@define-color` block.
+ * That is the invariant `scripts/check-no-literal-hex.sh`
+ * enforces, and it is why "match the desktop theme" stays a small feature.
+ *
+ * Translucency is `alpha(@token, …)` rather than a second, pre-blended token:
+ * a wash written this way follows the token through a theme switch on its own,
+ * where a baked one would silently stop matching.
+ *
+ * `danger` and `ok` come from `Semantic`, which no theme backend can produce —
+ * the host-key alarm cannot be repainted into something reassuring by a
+ * washed-out desktop palette.
+ */
+
+/* IBM Plex is the design's typeface but Owlery does not ship
+ * fonts, so the stack degrades to whatever the desktop has. Named explicitly
+ * rather than left to GTK's default so the fallback is a decision, not an
+ * accident. */
+window.owlery {
+  background-color: @bg_window;
+  font-family: "IBM Plex Sans", "Adwaita Sans", Cantarell, sans-serif;
+  color: @text_hi;
+}
+
+/* Inset so the window ground shows around it and the corners read as corners.
+ * The card is the object; the window is the surface it sits on. */
+.card {
+  background-color: @bg_pane;
+  border: 1px solid @border_subtle;
+  border-radius: 10px;
+  margin: 10px;
+}
+
+/* ---- the band: the one part that changes with the verdict ---------------- */
+
+.band {
+  border-bottom: 1px solid @border_subtle;
+  padding: 18px 20px;
+}
+
+.band image {
+  -gtk-icon-size: 22px;
+}
+
+.tone-alarm .band    { background-color: alpha(@danger, 0.13); border-bottom-color: alpha(@danger, 0.32); }
+.tone-alarm .band image,
+.tone-alarm .headline { color: @danger; }
+
+.tone-caution .band    { background-color: alpha(@accent, 0.11); border-bottom-color: alpha(@accent, 0.30); }
+.tone-caution .band image,
+.tone-caution .headline { color: @accent; }
+
+.tone-calm .band    { background-color: alpha(@ok, 0.10); border-bottom-color: alpha(@ok, 0.26); }
+.tone-calm .band image,
+.tone-calm .headline { color: @ok; }
+
+.headline {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.explanation {
+  font-size: 12.5px;
+  color: @text_mid;
+}
+
+/* ---- body ---------------------------------------------------------------- */
+
+.body { padding: 18px 20px; }
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: @text_mid;
+}
+
+.panel {
+  border: 1px solid @border_subtle;
+  border-radius: 8px;
+  background-color: @bg_chrome;
+}
+
+.import-items { padding: 10px 13px; }
+.import-name { color: @text_hi; font-size: 13px; font-weight: 600; }
+.import-items .footnote { font-size: 12px; color: @text_mid; }
+
+.key-row { padding: 11px 13px; }
+.key-row.offered { background-color: alpha(@danger, 0.08); }
+.tone-caution .key-row.offered,
+.tone-calm .key-row.offered { background-color: alpha(@accent, 0.07); }
+.key-row.divided { border-top: 1px solid @border_subtle; }
+
+.dot {
+  min-width: 7px;
+  min-height: 7px;
+  border-radius: 7px;
+}
+.dot.established { background-color: @ok; }
+.dot.offered     { background-color: @danger; }
+.tone-caution .dot.offered,
+.tone-calm .dot.offered { background-color: @accent; }
+
+.caption { font-size: 11.5px; color: @text_mid; }
+
+.fingerprint {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  color: @text_hi;
+}
+
+.fact-label { font-size: 11.5px; color: @text_mid; }
+.fact-value { font-size: 11.5px; color: @text_mid; font-family: "IBM Plex Mono", monospace; }
+
+/* The promise that nothing has been sent. Green because it is the one piece of
+ * good news on the screen, and it should read that way at a glance. */
+.assurance {
+  background-color: alpha(@ok, 0.07);
+  border: 1px solid alpha(@ok, 0.22);
+  border-radius: 8px;
+  padding: 12px 13px;
+}
+.assurance label { font-size: 11.5px; color: @ok; }
+.assurance image { color: @ok; -gtk-icon-size: 16px; }
+
+/* ---- the gate ------------------------------------------------------------ */
+
+.confirm-prompt { font-size: 11.5px; color: @text_mid; }
+
+entry.confirm {
+  font-family: "IBM Plex Mono", monospace;
+  background-color: @bg_raised;
+  color: @text_hi;
+  border: 1px solid @border;
+  border-radius: 7px;
+  padding: 6px 9px;
+}
+entry.confirm:focus { border-color: @accent; }
+
+/* ---- the hint bar -------------------------------------------------------
+   The keys, along the very bottom. Quieter than the footer above it: the
+   footer says what just happened and this says what is always true, so it
+   must not compete for the same glance. The key itself is the design's little
+   capped monospace chip — the same shape the bookmark tag uses, because both
+   are "a short fixed token, read as one unit". */
+.hint-bar {
+  border-top: 1px solid @border_subtle;
+  background-color: @bg_window;
+  padding: 7px 14px;
+}
+
+.hint-key {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  color: @text_mid;
+  background-color: @bg_chrome;
+  border: 1px solid @border;
+  border-radius: 3px;
+  padding: 2px 5px;
+}
+
+.hint-label {
+  font-size: 11px;
+  color: @text_mid;
+}
+
+/* ---- footer -------------------------------------------------------------- */
+
+.footer {
+  border-top: 1px solid @border_subtle;
+  background-color: @bg_chrome;
+  padding: 14px 20px;
+}
+
+.footer button {
+  background-image: none;
+  background-color: transparent;
+  border: 1px solid @border;
+  border-radius: 7px;
+  padding: 7px 14px;
+  color: @text_mid;
+  font-size: 12.5px;
+}
+.footer button:hover { background-color: @bg_raised; }
+.footer button:focus,
+.footer button:focus-visible { outline: 1px solid @accent; outline-offset: -1px; }
+
+/* Accepting a key is the consequential act on this screen, so it is outlined
+ * rather than filled and is never the default button — `View` refuses to mark
+ * it primary, and the filled treatment goes to whichever action is.
+ *
+ * The outline follows the tone. A first connection is not an emergency, and
+ * painting its button the same red as the mismatch alarm would spend the alarm
+ * colour on the routine case — which is exactly how a colour stops meaning
+ * anything. */
+.footer button.accept {
+  border-color: alpha(@accent, 0.38);
+  color: @accent;
+}
+.footer button.accept:hover { background-color: alpha(@accent, 0.10); }
+
+.tone-alarm .footer button.accept {
+  border-color: alpha(@danger, 0.38);
+  color: @danger;
+}
+.tone-alarm .footer button.accept:hover { background-color: alpha(@danger, 0.10); }
+
+.footer button.accept:disabled {
+  border-color: @border_subtle;
+  color: @text_lo;
+}
+
+.footer button.suggested {
+  background-color: @text_hi;
+  border-color: @text_hi;
+  color: @bg_window;
+  font-weight: 600;
+}
+.footer button.suggested:hover { background-color: @text_mid; }
+.footer button.suggested:disabled {
+  background-color: @bg_chrome;
+  border-color: @border_subtle;
+  color: @text_lo;
+}
+.connect-sheet .footnote { font-size: 12px; color: @text_mid; }
+.connect-sheet .chip { font-size: 11.5px; }
+.connect-sheet .error { font-size: 12.5px; }
+
+
+.footnote { font-size: 11.5px; color: @text_mid; }
+
+.error { font-size: 11.5px; color: @danger; }
+
+/* The mirror guard. `@danger` and not the accent: it is on screen only when a
+   sync is about to delete most of somewhere, which is the same class of thing
+   as the host-key alarm and not the same class as a hint. It is a *sentence*
+   rather than a coloured surface, because the rows it is about are right below
+   it and a red panel over them would make the list harder to read at the one
+   moment it most needs reading. */
+.guard {
+  font-size: 11.5px;
+  color: @danger;
+  border-left: 2px solid @danger;
+  padding-left: 8px;
+}
+
+/* ---- the two panes -------------------------------------------------------- */
+
+/* Equal halves, and no rule that could ever make them unequal. ForkLift
+ * silently swapping sides is a real complaint; the same
+ * instinct says the two panes should not be able to drift into different widths
+ * on their own either. */
+.panes > .pane { min-width: 0; }
+.panes > .pane:last-child { border-left: 1px solid @border_subtle; }
+
+/* ---- a pane --------------------------------------------------------------- */
+
+.pane-header {
+  padding: 9px 12px;
+  border-bottom: 1px solid @border_subtle;
+  background-color: @bg_chrome;
+}
+
+/* Keep navigation visible without widening the two-pane workspace beyond
+ * half a screen. The path yields space; the labeled Up button stays whole. */
+.pane-header button.small,
+.pane-header menubutton.small > button { padding-left: 6px; padding-right: 6px; }
+button.pane-up:disabled { opacity: 0.45; }
+
+/* REMOTE / LOCAL. A label rather than a colour, so the two panes stay
+ * distinguishable for anyone who cannot rely on the colour. */
+.badge {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: @text_mid;
+  background-color: @bg_raised;
+  border: 1px solid @border;
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+
+.pane-host { font-size: 12.5px; font-weight: 600; color: @text_hi; }
+
+/* The host name *is* the button. Styled as text until you approach it, so the
+ * header still reads as a label rather than a toolbar. */
+button.host-button {
+  background-image: none;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 2px 6px;
+  min-height: 0;
+}
+button.host-button:hover { background-color: @bg_raised; border-color: @border; }
+button.host-button:focus,
+button.host-button:focus-visible { outline: 1px solid @accent; outline-offset: -1px; }
+
+/* The path is the thing a user checks before doing something irreversible, so
+ * it is monospace, selectable, and ellipsised at the START — the tail of a deep
+ * path is what identifies it, and truncating the end would hide exactly the
+ * part that matters. */
+.pane-path {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11.5px;
+  color: @text_mid;
+}
+
+.col-heads {
+  padding: 5px 12px;
+  border-bottom: 1px solid @border_subtle;
+  background-color: @bg_pane;
+}
+.col-head { font-size: 11px; font-weight: 600; color: @text_mid; }
+.col-mode { min-width: 96px; font-family: "IBM Plex Mono", monospace; }
+.col-size { min-width: 84px; }
+
+list.filelist { background-color: @bg_pane; }
+list.filelist > row { padding: 0; background-color: transparent; }
+list.filelist > row:selected { background-color: alpha(@accent, 0.16); }
+list.filelist > row:hover { background-color: @bg_chrome; }
+/* Adwaita's focus ring is its own blue, which is the one piece of someone
+ * else's palette that would otherwise reach the screen. */
+list.filelist > row:focus,
+list.filelist > row:focus-visible { outline-color: @accent; outline-width: 1px; }
+
+.file-row { padding: 5px 12px; }
+.row-icon { -gtk-icon-size: 15px; color: @text_lo; margin-right: 9px; }
+.file-row .row-name { font-size: 12.5px; color: @text_mid; }
+.file-row .row-name.is-dir { color: @text_hi; }
+.row-meta { font-size: 12px; color: @text_mid; font-family: "IBM Plex Mono", monospace; }
+
+/* One of the three things the palette spends `danger` on:
+ * anyone with a shell on that box can replace what is in here. */
+.row-meta.world-writable { color: @danger; }
+
+/* ---- the queue panel ------------------------------------------------------ */
+
+/* Always visible, never behind a menu: a hidden
+ * queue is a recurring complaint, because it is what makes a slow transfer
+ * indistinguishable from a dead one. */
+.queue-panel {
+  border-top: 1px solid @border_subtle;
+  background-color: @bg_chrome;
+}
+
+/* Files handed in from outside, waiting for a Send. The queue panel's
+ * chrome, because it is the same kind of thing: a strip about work that is
+ * about to happen, not part of either pane. */
+.inbox-bar {
+  border-top: 1px solid @border_subtle;
+  background-color: @bg_chrome;
+  padding: 8px 12px;
+}
+
+.queue-head { padding: 8px 12px 6px 12px; }
+list.queue-rows { background-color: transparent; padding: 0 12px 8px 12px; }
+list.queue-rows > row { padding: 0; background-color: transparent; }
+list.queue-rows > row:selected { background-color: transparent; }
+list.queue-rows > row:selected .job-row { border-color: @accent; }
+list.queue-rows > row:focus,
+list.queue-rows > row:focus-visible { outline-color: @accent; outline-width: 1px; }
+
+/* The queue head's speed reading. Monospace so the digits do not shuffle the
+ * label's width four times a second, and @text_mid rather than @text_lo because
+ * it is the one thing in that row a user actively watches. */
+.throughput {
+  font-family: "IBM Plex Mono", monospace;
+  color: @text_mid;
+  margin-left: 8px;
+}
+
+/* The clickable path. Flat buttons that read as text until you point at one:
+ * a header full of bordered buttons is a header that looks like a toolbar, and
+ * the path is a *location*, not a set of actions. */
+.pane-crumbs { }
+button.crumb {
+  padding: 1px 5px;
+  min-height: 0;
+  min-width: 0;
+  border: none;
+  background: none;
+  background-image: none;
+  box-shadow: none;
+  color: @text_mid;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11.5px;
+}
+button.crumb:hover { background-color: @bg_raised; color: @text_hi; }
+/* Where you already are. Not dimmed — it is the most important segment on the
+ * line — but not offering to take you anywhere either. */
+button.crumb.crumb-current { color: @text_hi; }
+button.crumb:disabled { color: @text_hi; opacity: 1; }
+/* Borderless buttons that can hold focus must still show it, or a keyboard
+ * user cannot tell what a press will hit. */
+button.crumb:focus { outline: 1px solid @accent; outline-offset: -1px; }
+.crumb-menu { padding: 4px; }
+
+/* The pane's right-click menu. Every item is a second way to press a key, so
+ * the key is shown beside it — the menu teaches the shortcut rather than
+ * competing with it, which is the only way a keyboard-first window can grow a
+ * mouse affordance without the two drifting into separate habits. */
+.context-menu { padding: 4px; min-width: 200px; }
+.context-item {
+  padding: 5px 10px;
+  border-radius: 4px;
+  color: @text_hi;
+  font-size: 12.5px;
+}
+.context-item:hover { background-color: alpha(@accent, 0.14); }
+/* The shortcut, quieter than the name it belongs to: it is a reminder, not the
+ * label. Monospaced so Ctrl+Shift+N and F2 line up down the right edge. */
+.context-key {
+  color: @text_mid;
+  font-size: 11px;
+  font-family: "IBM Plex Mono", monospace;
+}
+.context-rule {
+  margin: 4px 2px;
+  background-color: @border_subtle;
+}
+
+/* Properties. Two columns: the question on the left in the quiet colour, the
+ * answer on the right in the loud one, because the answers are what somebody
+ * opened this to read. */
+.properties-label {
+  color: @text_mid;
+  font-size: 11.5px;
+}
+.properties-value {
+  color: @text_hi;
+  font-size: 12px;
+  font-family: "IBM Plex Mono", monospace;
+}
+
+/* Information density. One class on the card, so every row inside answers to
+ * one switch — the alternative is each widget carrying its own idea of compact,
+ * and the one that disagreed would be the row heights. Only spacing changes:
+ * the colours, the danger rules and the column order are the same window, and a
+ * density option that also moved things would be a second layout to maintain. */
+.dense .file-row { padding-top: 1px; padding-bottom: 1px; }
+.dense .row-name, .dense .col-mode, .dense .row-meta { font-size: 11px; }
+.dense .job-row { padding: 3px 7px; margin-bottom: 3px; }
+.dense .bookmark-line { padding-top: 2px; padding-bottom: 2px; }
+.dense .pane-header { padding-top: 4px; padding-bottom: 4px; }
+
+/* Folder headings and environment labels in the sidebar. The label's colours
+ * come from `bookmarks::Label::ink`, whose enum has no variant naming danger or
+ * ok — prod in alarm red would spend the host-key alarm's meaning on something
+ * ordinary, and the day that key really changes the row already looked so. */
+.bookmark-group { padding: 8px 10px 2px 10px; }
+.bookmark-tag {
+  font-size: 9.5px;
+  font-family: "IBM Plex Mono", monospace;
+  padding: 0 4px;
+  border-radius: 3px;
+  border: 1px solid @border_subtle;
+}
+.bookmark-label-production { color: @accent; border-color: alpha(@accent, 0.5); }
+.bookmark-label-staging { color: @text_hi; }
+.bookmark-label-development { color: @text_mid; }
+
+/* Comparison marks. Deliberately not @danger or @ok: those are reserved for a
+ * world-writable entry, the host-key alarm and a failure, and a comparison is
+ * information about two listings rather than a warning about an act. */
+.row-mark {
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 3px;
+  margin-right: 8px;
+}
+.row-mark.mark-notable { color: @accent; background-color: alpha(@accent, 0.12); }
+.row-mark.mark-quiet { color: @text_lo; }
+
+.job-row {
+  padding: 6px 9px;
+  border-radius: 6px;
+  border: 1px solid @border_subtle;
+  background-color: @bg_pane;
+  margin-bottom: 5px;
+}
+.job-name   { font-size: 12px; color: @text_hi; }
+.job-detail { font-size: 11.5px; color: @text_mid; font-family: "IBM Plex Mono", monospace; }
+
+/* Only failure earns a colour. A row per state in a different hue would leave
+ * the palette with nothing louder to say when something actually breaks. */
+.job-row.job-failed { border-color: alpha(@danger, 0.35); }
+.job-row.job-failed .job-detail { color: @danger; }
+.job-row.job-done .job-name { color: @text_mid; }
+
+.job-bar { min-height: 4px; }
+.job-bar trough {
+  min-height: 4px;
+  border-radius: 3px;
+  background-color: @bg_raised;
+  border: none;
+}
+.job-bar progress {
+  min-height: 4px;
+  /* A real minimum width — not 0, 1 or 2. GTK 4.22 measures this node a couple
+   * of pixels short of whatever it is given and warns "GtkGizmo (progress)
+   * reported min width -1" for anything smaller, on every redraw of a running
+   * transfer. Found by bisection: removing these rules entirely also silences
+   * it, so the warning is ours rather than the toolkit's. */
+  min-width: 8px;
+  border-radius: 3px;
+  background-color: @accent;
+  background-image: none;
+  border: none;
+}
+/* The handle between the listings and the queue. Wide enough to hit without
+ * hunting — GTK's default separator is a couple of pixels, which is a target
+ * you have to aim at — and quiet until the pointer is on it, because it sits
+ * across the window and a permanently visible bar would read as a border. */
+.workspace-split > separator {
+  background-image: none;
+  box-shadow: none;
+  min-height: 6px;
+  background-color: @bg_window;
+  border-top: 1px solid @border_subtle;
+}
+.workspace-split > separator:hover { background-color: alpha(@accent, 0.35); }
+
+/* The owl carries the same meaning as the bar, so it takes the same colours —
+ * and it takes them from here rather than from constants in Rust, both for the
+ * no-literal-hex rule and because the theme can change under a running window.
+ * `draw_owl` reads the resolved `color` each frame, so a live theme switch
+ * repaints the bird without rebuilding anything. */
+.job-owl { color: @accent; }
+.job-row.job-done .job-owl { color: @ok; }
+.job-row.job-failed .job-owl { color: @danger; }
+/* Waiting and paused: still, and quieter than the running bird, so a stopped
+ * queue does not look like a busy one at a glance. */
+.job-row.job-waiting .job-owl { color: @text_lo; }
+
+.job-row.job-done .job-bar progress { background-color: @ok; }
+.job-row.job-failed .job-bar progress { background-color: @danger; }
+
+button.small,
+menubutton.small > button {
+  padding: 3px 9px;
+  font-size: 11px;
+  background-image: none;
+  background-color: transparent;
+  border: 1px solid @border;
+  border-radius: 6px;
+  color: @text_mid;
+}
+button.small:hover,
+menubutton.small > button:hover { background-color: @bg_raised; }
+menubutton.small > button:focus-visible,
+button.small:focus,
+button.small:focus-visible { outline: 1px solid @accent; outline-offset: -1px; }
+
+/* ---- the connect sheet ---------------------------------------------------- */
+
+/* The address field is the one control that works before anything is
+ * configured, so it is the largest thing on the sheet and holds focus on open. */
+entry.address {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 13px;
+  background-color: @bg_window;
+  color: @text_hi;
+  border: 1px solid @border;
+  border-radius: 7px;
+  padding: 9px 11px;
+}
+/* Adwaita draws entry focus with its own blue, through both a border colour and
+ * an outline, and on `:focus-within` rather than `:focus` — the node that
+ * actually gains focus is the text child. All three have to be answered or the
+ * one piece of someone else's palette on this screen is the ring around its
+ * most important control. */
+entry.address:focus,
+entry.address:focus-within,
+entry.address:focus-visible {
+  border-color: @accent;
+  outline-color: @accent;
+  box-shadow: none;
+}
+
+/* The prompt dialog's box — Rename, New folder, Go to folder. The same three
+ * answers as `entry.address` above, and it needs them for the same reason: this
+ * rule was written once for the connect sheet and the prompt dialog never got
+ * it, so the ring around the control the user is typing into was Adwaita's blue
+ * on three screens. The class exists so the fix is attached to a thing rather
+ * than to a screen, which is how it came to be missing here. */
+entry.prompt {
+  font-family: "IBM Plex Mono", monospace;
+  background-color: @bg_window;
+  color: @text_hi;
+  border: 1px solid @border;
+  border-radius: 6px;
+  padding: 7px 9px;
+}
+entry.prompt:focus,
+entry.prompt:focus-within,
+entry.prompt:focus-visible {
+  border-color: @accent;
+  outline-color: @accent;
+  box-shadow: none;
+}
+
+list.hostlist { background-color: transparent; }
+list.hostlist > row { padding: 0; background-color: transparent; }
+list.hostlist > row:hover { background-color: @bg_chrome; }
+list.hostlist > row:selected { background-color: alpha(@accent, 0.14); }
+list.hostlist > row:focus,
+list.hostlist > row:focus-visible { outline-color: @accent; outline-width: 1px; }
+
+.host-row { padding: 8px 11px; }
+.host-alias  { font-family: "IBM Plex Mono", monospace; font-size: 12.5px; color: @text_hi; }
+.host-detail { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; color: @text_mid; }
+
+/* One badge per row, and only when there is something surprising to say — a
+ * jump host or a non-default port. Rows without one are the ordinary case, and
+ * that contrast is the whole value of the badge. */
+.chip {
+  font-size: 10px;
+  color: @text_mid;
+  background-color: @bg_raised;
+  border: 1px solid @border;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+/* Per-job controls. Small and quiet: they sit on every row, so anything louder
+ * would turn the queue into a wall of buttons rather than a list of transfers. */
+button.job-action {
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  padding: 2px;
+  min-width: 22px;
+  min-height: 22px;
+  color: @text_mid;
+}
+button.job-action:hover { background-color: @bg_raised; color: @text_hi; }
+/* A button that can hold focus and does not show it is a button a keyboard user
+ * cannot use. These are borderless by design, so the ring is the only signal. */
+button.job-action:focus,
+button.job-action:focus-visible {
+  outline: 1px solid @accent;
+  outline-offset: -1px;
+  color: @text_hi;
+}
+
+/* Cancel-all is outlined in danger and never filled: the filled treatment is
+ * for the action a user meant to take, and this one is a stop. */
+button.small.danger { border-color: alpha(@danger, 0.38); color: @danger; }
+button.small.danger:hover { background-color: alpha(@danger, 0.10); }
+
+/* What is being hidden, and by what. Amber because it is a state the user put
+ * the pane into and can take it out of, not a problem. */
+.pane-filter {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  color: @accent;
+  background-color: alpha(@accent, 0.10);
+  border: 1px solid alpha(@accent, 0.28);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+/* The remember box. Adwaita paints its check and focus ring in its own blue,
+ * which on this screen would be the only colour in the window that is not ours
+ * — on the one control that decides where a password goes. */
+checkbutton {
+  font-size: 12.5px;
+  color: @text_mid;
+}
+checkbutton check {
+  min-width: 15px;
+  min-height: 15px;
+  border-radius: 4px;
+  border: 1px solid @border;
+  background-image: none;
+  background-color: @bg_window;
+  color: @bg_window;
+}
+checkbutton check:checked {
+  background-color: @accent;
+  border-color: @accent;
+  color: @bg_window;
+}
+checkbutton:focus,
+checkbutton:focus-visible { outline: 1px solid @accent; outline-offset: -1px; }
+
+/* What follows the pointer during a drag. Without a child on the DragIcon, GTK
+   renders the payload text itself — an internal marker on screen. */
+.drag-icon {
+  background-color: @bg_raised;
+  color: @text_hi;
+  border: 1px solid @border_subtle;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-weight: 600;
+}
+
+/* The bookmark sidebar. Narrow and fixed: it is a list of names, and giving it
+   a share of a resize would take width from the panes, which hold the work. */
+.sidebar {
+  background-color: @bg_chrome;
+  border-right: 1px solid @border_subtle;
+  min-width: 210px;
+}
+/* Folded: the heading and its arrow, nothing else. `min-width` has to be
+   overridden rather than merely unset — the rule above is what would otherwise
+   hold 210px of empty chrome open with nothing in it, which is the whole thing
+   folding was meant to give back. No width animation: GTK4 has no transition
+   on `min-width`, and a half-written one that snaps is worse than an honest
+   snap. */
+.sidebar.collapsed {
+  min-width: 0;
+  border-right: 1px solid @border_subtle;
+}
+/* The heading loses its rule when there is nothing under it to separate it
+   from. */
+.sidebar.collapsed .sidebar-head {
+  border-bottom: none;
+}
+.sidebar-head {
+  padding: 10px 12px 6px 12px;
+  border-bottom: 1px solid @border_subtle;
+}
+/* The disclosure control. Flat and quiet until pointed at: it sits beside a
+   section label, and a button with a frame there reads as the more important
+   of the two. */
+.sidebar-fold {
+  padding: 0;
+  min-width: 20px;
+  min-height: 20px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: @text_lo;
+}
+.sidebar-fold:hover {
+  background-color: alpha(@text_lo, 0.14);
+  color: @text_hi;
+}
+.sidebar-note {
+  padding: 8px 12px;
+  border-top: 1px solid @border_subtle;
+  font-size: 10.5px;
+  color: @text_mid;
+}
+.bookmark-rows { background-color: transparent; }
+.bookmark-row {
+  padding: 5px 12px;
+  border-left: 2px solid transparent;
+}
+/* The row the window is actually sitting on. A sidebar that cannot say where
+   you are is a list of names rather than a map. */
+.bookmark-row.here {
+  border-left-color: @accent;
+  background-color: alpha(@accent, 0.08);
+}
+.bookmark-name { font-size: 12.5px; color: @text_hi; }
+.bookmark-host {
+  font-size: 10.5px;
+  color: @text_mid;
+  font-family: "IBM Plex Mono", monospace;
+}
+
+/* Left alone, GTK paints a check with its own accent and a radio with the
+   platform blue, so one screen shows two different "on" colours and neither is
+   Owlery's.
+
+   **Not scoped to a screen.** It was `.settings` only, and the connect sheet's
+   first-run radio then came up in Adwaita blue — the same recurring gotcha the
+   focus ring has (`scripts/uitest/README.md`: fixed once for the connect sheet
+   and never for Rename, New folder or Go to folder). A rule that has to be
+   remembered for each new screen is a rule that will be forgotten on one, and
+   the check rule above was already global. */
+check:checked,
+radio:checked {
+  /* `background-image: none` is the load-bearing line: GTK paints the mark
+     itself with a themed image, so setting only the colour left an amber ring
+     round a platform-blue dot. */
+  background-image: none;
+  background-color: @accent;
+  border-color: @accent;
+  color: @bg_window;
+}
+/* Still scoped, unlike the colour above, and the difference is the point: the
+   colour was a correctness fix (a blue dot in an amber window), this is a
+   tuning for rows that sit closer together here than anywhere else. Unscoping
+   it would quietly move the outline on the vault's checkbox, which has its own
+   rule two hundred lines up. */
+.settings checkbutton:focus-visible {
+  outline: 1px solid @accent;
+  outline-offset: 1px;
+}
+/* Body text in here is a sentence, not a heading. Without this it inherits the
+   card's larger size and reads louder than the section it sits under. */
+.settings checkbutton label,
+.settings .setting { font-size: 12.5px; color: @text_hi; }
+/* Vault and automation buttons sit in the body, not the footer, so they get the
+   footer's button shape by name — left to the card they inherited its heading
+   size and came out twice as loud as "Done". */
+button.dialog-action,
+.settings button.vault-action,
+.settings button.automation-action {
+  background-image: none;
+  background-color: transparent;
+  border: 1px solid @border;
+  border-radius: 7px;
+  padding: 7px 14px;
+  color: @text_mid;
+  font-size: 12.5px;
+}
+button.dialog-action:hover,
+.settings button.vault-action:hover,
+.settings button.automation-action:hover { background-color: @bg_raised; }
+button.dialog-action:focus,
+button.dialog-action:focus-visible,
+.settings button.vault-action:focus,
+.settings button.vault-action:focus-visible,
+.settings button.automation-action:focus,
+.settings button.automation-action:focus-visible { outline: 1px solid @accent; outline-offset: -1px; }
+.settings button.vault-action.accept,
+.settings button.automation-action.accept {
+  border-color: alpha(@accent, 0.38);
+  color: @accent;
+}
+.settings button.vault-action.accept:hover,
+.settings button.automation-action.accept:hover { background-color: alpha(@accent, 0.10); }
+/* The spin field. Every other input in the window is painted from the tokens;
+   this one was left to GTK, which meant a white box in a dark window — visible
+   only now that the theme can be switched on demand. */
+.settings spinbutton {
+  background-color: @bg_raised;
+  border: 1px solid @border;
+  border-radius: 7px;
+}
+.settings spinbutton entry,
+.settings spinbutton text {
+  background-color: transparent;
+  color: @text_hi;
+  border: none;
+  padding: 6px 9px;
+}
+.settings spinbutton button {
+  background-color: transparent;
+  color: @text_mid;
+  border: none;
+}
+.settings spinbutton button:hover { background-color: alpha(@accent, 0.12); }
+.settings spinbutton:focus-within { border-color: @accent; }
+
+/* ---- the tab strip ------------------------------------------------------ */
+
+/* Hidden with one tab, so the window a user who never presses Ctrl+T sees is
+ * the window there was before tabs. The current tab is told by an accent
+ * underline and its text weight, never by a colour of its own: `accent` is
+ * the one strong colour the palette has and the strip borrows it the way a
+ * selected row does. */
+.tab-strip {
+  padding: 8px 10px 0 10px;
+  border-bottom: 1px solid @border_subtle;
+}
+.tab-holder {
+  margin-right: 2px;
+  border-bottom: 2px solid transparent;
+}
+.tab-holder.current { border-bottom-color: @accent; }
+button.tab,
+button.tab-close,
+button.tab-new {
+  padding: 4px 8px;
+  background-image: none;
+  background-color: transparent;
+  border: none;
+  border-radius: 6px 6px 0 0;
+  box-shadow: none;
+  color: @text_mid;
+  font-size: 12px;
+}
+button.tab-close,
+button.tab-new { padding: 4px 5px; -gtk-icon-size: 12px; color: @text_lo; }
+.tab-holder.current button.tab { color: @text_hi; font-weight: 600; }
+button.tab:hover,
+button.tab-close:hover,
+button.tab-new:hover { background-color: @bg_raised; color: @text_hi; }
+button.tab-new { margin-left: 4px; border-radius: 6px; }
+
+/* Where a dragged tab would land. Accent, like the current-tab underline —
+   the strip already borrows that one colour to say "here", and a second
+   strong colour for "here, if you let go" would be a new thing to learn for
+   a mark that is on screen for under a second. Drawn on the side the pointer
+   is nearer, and never for a drop that would change nothing. */
+.tab-holder.drop-before { box-shadow: inset 2px 0 0 0 @accent; }
+.tab-holder.drop-after { box-shadow: inset -2px 0 0 0 @accent; }
+
+/* A plaintext FTP session wears this for as long as it is open. The danger
+   colour is spent here on purpose: the password is on the wire in the clear,
+   which is the class of fact the alarm tone is reserved for. */
+.plaintext-banner {
+  color: @danger;
+  font-size: 11.5px;
+  padding: 6px 20px;
+  border-bottom: 1px solid alpha(@danger, 0.38);
+}
+
+/* Separate audit records without hiding the command being inspected. */
+.agent-event { padding: 10px 0; border-bottom: 1px solid @border_subtle; }
+
+textview.version-diff { font-size: 12px; padding: 10px; background-color: @bg_chrome; }
+textview.version-diff text { background-color: @bg_chrome; color: @text_hi; }

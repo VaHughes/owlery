@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The Flatpak. `build-local.sh` beside this file builds and installs it from the
+# current commit; read docs/DEVELOPMENT.md, "The Flatpak", before changing a
+# permission here.
+#
+# The source is the vendored release tarball (`scripts/release.sh`), which holds
+# every crate the build needs, so the build runs with no network as Flathub
+# requires. Before a release exists, `build-local.sh` makes that tarball from
+# HEAD and lays it beside a copy of this file. For Flathub, replace `path:` with
+# the release asset's `url:` and its `sha256:` from SHA256SUMS.
+id: io.owlery.Owlery
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: owlery
+
+# A sandbox may not take away the thing the program is for (the rule at the top
+# of owlery-daemon.service, learned five times there). Each line says what
+# breaks without it.
+finish-args:
+  # Wayland first, X11 only when there is no Wayland.
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  # Servers.
+  - --share=network
+  # Every file the user sends or receives, wherever it is: home, /mnt, /media,
+  # /srv, a NAS mount. Also ~/.ssh/config, which ssh reads, and
+  # ~/.ssh/known_hosts, which accepting a host key writes. Narrower choices were
+  # rejected: the portal's file chooser cannot serve drag-and-drop between panes
+  # or a folder the queue writes into hours later, and `home` alone hides the
+  # mounts people transfer to.
+  - --filesystem=host
+  # The host's ssh-agent, so keys loaded there work here.
+  - --socket=ssh-auth
+  # Remembered passwords and passphrases, when the user ticks Remember.
+  - --talk-name=org.freedesktop.secrets
+  # The transfer daemon's bus name. It is not under the app ID, so Flatpak
+  # needs telling; and it cannot be D-Bus activated, so the window starts it
+  # through the Flatpak portal (owlery-daemon/src/sandbox.rs).
+  - --own-name=io.owlery.Daemon
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/owlery/cargo-home
+    CARGO_NET_OFFLINE: 'true'
+    # A Rust binary records the path of every source file it was built from.
+    RUSTFLAGS: --remap-path-prefix=/run/build/owlery=/usr/src/owlery
+
+modules:
+  - name: owlery
+    buildsystem: simple
+    build-commands:
+      # The four programs, not the workspace: owlery-testkit is for the tests.
+      # The tarball's .cargo/config.toml points cargo at vendor/.
+      - cargo build --frozen --offline --release -p owlery-gtk -p owlery-daemon -p owlery-cli
+      # owlery-askpass goes beside owlery-daemon: the daemon looks for it there.
+      - install -Dm755 -t /app/bin target/release/owlery target/release/owlery-daemon
+        target/release/owlery-askpass target/release/owlery-cli
+      - install -Dm644 crates/owlery-gtk/data/io.owlery.Owlery.desktop /app/share/applications/io.owlery.Owlery.desktop
+      - install -Dm644 crates/owlery-gtk/data/io.owlery.Owlery.metainfo.xml /app/share/metainfo/io.owlery.Owlery.metainfo.xml
+      - install -Dm644 crates/owlery-gtk/data/icons/hicolor/scalable/apps/io.owlery.Owlery.svg
+        /app/share/icons/hicolor/scalable/apps/io.owlery.Owlery.svg
+      - bash packaging/install-docs.sh /app/share
+    sources:
+      - type: archive
+        path: owlery-vendored.tar.gz

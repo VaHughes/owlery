@@ -1,0 +1,75 @@
+[package]
+name = "owlery-daemon"
+default-run = "owlery-daemon"
+description = "Background service that owns Owlery's transfer queue"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "owlery_daemon"
+path = "src/lib.rs"
+
+[[bin]]
+name = "owlery-daemon"
+path = "src/main.rs"
+
+# The program ssh runs when it needs a password. Tiny and separate on purpose:
+# ssh executes it, so it must start fast and hold nothing.
+[[bin]]
+name = "owlery-askpass"
+path = "src/bin/askpass.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+owlery-transport = { path = "../owlery-transport" }
+# Read at the moment a setting matters, not at startup: turning off "save
+# passwords" has to take effect when the user changes it, not when the daemon is
+# next restarted.
+owlery-settings = { path = "../owlery-settings" }
+anyhow = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "signal", "fs", "sync", "time", "net"] }
+zbus = { workspace = true }
+secret-service = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+directories = { workspace = true }
+# The vault — `vault.rs`, and nothing else. The one place the daemon owns
+# cryptography, and only for people who chose it over the keyring: a local
+# file encrypted under a master password, because a desktop with no Secret
+# Service has nothing that will hold a password for us. Both are RustCrypto
+# crates, pure Rust, no C library. `argon2` derives the key from the master
+# password (argon2id: memory-hard, so a stolen file is expensive to guess at);
+# `chacha20poly1305` seals each entry (XChaCha20-Poly1305: a 24-byte nonce is
+# safe to draw at random, which is what makes "one random nonce per write" a
+# rule that cannot be broken by a counter that lost its place). `zeroize`
+# wipes the derived key when it is dropped; `base64` is for the file.
+argon2 = "0.6"
+chacha20poly1305 = "0.10"
+zeroize = "1"
+base64 = { workspace = true }
+# The digest an edit session compares against: is the server's copy still the
+# one that was fetched? Already in the build for `known_hosts` fingerprints, so
+# this adds nothing — and a weaker hash would be a choice to defend rather than
+# the default that was already here. See `edit.rs`.
+sha2 = { workspace = true }
+tempfile = "3"
+rustix = { version = "1", features = ["fs", "process"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+
+[dev-dependencies]
+async-trait = { workspace = true }
+# `test-util` for `start_paused`: the answer timeout is three minutes, and a
+# test that really waits it out is a test nobody runs.
+tokio = { workspace = true, features = ["test-util"] }
+# For awaiting a zbus signal stream in the e2e test.
+futures = { workspace = true }
+owlery-testkit = { path = "../owlery-testkit" }

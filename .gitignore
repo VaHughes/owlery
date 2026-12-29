@@ -1,0 +1,39 @@
+*.swp
+.DS_Store
+
+# Python bytecode. Build output, and it embeds the absolute path of whoever
+# compiled it.
+__pycache__/
+*.pyc
+
+# Generated test servers (keys, logs, fixtures)
+spike/rig/hostkey*
+spike/rig/id_spike*
+spike/rig/authorized_keys
+spike/rig/known_hosts
+spike/rig/sshd_config
+spike/rig/ssh_config
+spike/rig/sshd.pid
+spike/rig/sshd.log
+spike/rig/sandbox/
+# ...and the FTP half of the rig: a venv, a self-signed certificate and its key,
+# the generated server script and its logs. The venv especially — several
+# thousand files, none of them ours.
+spike/rig/ftpenv/
+spike/rig/ftpd.py
+spike/rig/ftpd-*.log
+spike/rig/ftps.crt
+spike/rig/ftps.key
+spike/rig/ftps.pem
+
+# Rust build output
+/target/
+**/target/
+
+# Deployment tools' local caches. State, not source.
+.wrangler/
+.cloudflare/
+
+# Personal, machine-local notes and tool state
+CLAUDE.local.md
+.claude/

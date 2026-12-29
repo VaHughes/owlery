@@ -1,0 +1,17 @@
+[package]
+name = "owlery-testkit"
+description = "Test fixtures for Owlery: the local SFTP rig, and a proxy that can cut a live connection"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+# Fixtures, not product. Never goes to crates.io.
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "fs"] }

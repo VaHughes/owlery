@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Switch from FileZilla in 30 seconds — a FileZilla alternative for Linux | Owlery</title>
+<meta name="description" content="A FileZilla alternative for Linux that imports your Site Manager. Owlery turns your SFTP sites into Host entries in ~/.ssh/config, so ssh and scp know them too, and deliberately leaves saved passwords behind.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://owlery.io/switch-from-filezilla/">
+<meta property="og:title" content="Switch from FileZilla in 30 seconds">
+<meta property="og:description" content="A FileZilla alternative for Linux that imports your Site Manager. Owlery turns your SFTP sites into Host entries in ~/.ssh/config, so ssh and scp know them too, and deliberately leaves saved passwords behind.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://owlery.io/switch-from-filezilla/">
+<meta property="og:site_name" content="Owlery">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23e8a33d%27%2F%3E%3Cpath%20d%3D%27M14.5%2017%20L10%205.5%20L23%2011.5%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3Cpath%20d%3D%27M49.5%2017%20L54%205.5%20L41%2011.5%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2723%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2723%27%20cy%3D%2730%27%20r%3D%279.4%27%20fill%3D%27%23e8a33d%27%2F%3E%3Ccircle%20cx%3D%2741%27%20cy%3D%2730%27%20r%3D%279.4%27%20fill%3D%27%23e8a33d%27%2F%3E%3Ccircle%20cx%3D%2723%27%20cy%3D%2730%27%20r%3D%273.5%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2741%27%20cy%3D%2730%27%20r%3D%273.5%27%20fill%3D%27%23221d16%27%2F%3E%3Cpath%20d%3D%27M32%2038.5%20L27.8%2045%20L36.2%2045%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="home" href="/">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+        <path d="M14.5 17 L10 5.5 L23 11.5 Z" fill="var(--hi)"/>
+        <path d="M49.5 17 L54 5.5 L41 11.5 Z" fill="var(--hi)"/>
+        <circle cx="32" cy="34" r="23" fill="var(--hi)"/>
+        <circle cx="23" cy="30" r="9.4" fill="var(--accent)"/>
+        <circle cx="41" cy="30" r="9.4" fill="var(--accent)"/>
+        <circle cx="23" cy="30" r="3.5" fill="var(--bg)"/>
+        <circle cx="41" cy="30" r="3.5" fill="var(--bg)"/>
+        <path d="M32 38.5 L27.8 45 L36.2 45 Z" fill="var(--bg)"/>
+      </svg>
+      <span>Owlery</span>
+    </a>
+    <span class="chip"><span class="dot" aria-hidden="true"></span>Not released yet</span>
+    <nav class="site-nav" aria-label="Site">
+      <ul>
+        <li><a href="/sftp-client-linux/">SFTP on Linux</a></li>
+        <li><a href="/switch-from-filezilla/" aria-current="page">From FileZilla</a></li>
+        <li><a href="/winscp-for-linux/">From WinSCP</a></li>
+        <li><a href="/transmit-for-linux/">From Transmit</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="content" class="wrap">
+  <h1>Switch from FileZilla in 30 seconds</h1>
+  <p class="lede">Owlery reads FileZilla&rsquo;s Site Manager file and turns your SFTP sites
+  into ordinary <code>Host</code> entries in <code>~/.ssh/config</code>. It shows you
+  everything it will add before it adds anything. It leaves your saved passwords behind, on
+  purpose.</p>
+
+  <div class="status" role="note" aria-label="Release status">
+    <p><strong>Owlery is not released yet.</strong> This page describes the importer as it
+    is built today, so you know what to expect. To hear when there is something to install,
+    write to <a href="mailto:hello@owlery.io?subject=Owlery">hello@owlery.io</a>.</p>
+  </div>
+
+  <h2 id="before">Before you start</h2>
+  <ul>
+    <li>Owlery looks for FileZilla&rsquo;s sites in
+    <code>~/.config/filezilla/sitemanager.xml</code>, where FileZilla on Linux keeps them.
+    It also looks for PuTTY sessions in <code>~/.putty/sessions</code>.</li>
+    <li>There is nothing to export. Owlery reads the file where it is, and only reads it.
+    FileZilla can stay installed, and its own sites are not changed.</li>
+    <li>If your FileZilla sites are on another computer, copy its
+    <code>sitemanager.xml</code> to <code>~/.config/filezilla/</code> first. A key file path
+    from another machine will point at that machine&rsquo;s disk, so check the
+    <code>IdentityFile</code> lines afterwards.</li>
+  </ul>
+
+  <h2 id="steps">Step by step</h2>
+  <ol class="steps">
+    <li>Open Owlery. The first screen is the connect sheet. If you are already connected,
+    <kbd>Ctrl</kbd>+<kbd>O</kbd> goes back to it.</li>
+    <li>Below the address field, choose <span class="ui">Import sites…</span>.
+    This button appears when Owlery finds FileZilla or PuTTY settings to read.</li>
+    <li>The <span class="ui">Import saved sites</span> window shows what will be added.
+    Check the names, accounts, addresses, ports and key files. The
+    <span class="ui">Not imported</span> section lists any sites Owlery skips and why.</li>
+    <li>If FileZilla had saved passwords, a line above the list says how many, and that
+    they will not be imported.</li>
+    <li>Choose <span class="ui">Import sites</span> to write the changes
+    (<span class="ui">Import site</span> for a single entry).
+    <span class="ui">Cancel</span> starts with the focus. Press <kbd>Esc</kbd>
+    to close the review without writing.</li>
+    <li>The connect sheet lists the SSH hosts and bookmarks it added. You
+    can open an FTP or FTPS bookmark here, even if you have no SSH hosts.</li>
+    <li>Double-click a site or select it and press <kbd>Enter</kbd>.
+    If you have never connected to an SFTP server with ssh, Owlery
+    shows you its host key fingerprint and asks before trusting it. If the server needs a
+    password, Owlery asks for it then.</li>
+  </ol>
+
+  <figure class="app-shot">
+    <img src="/screenshots/import.png" width="560" height="406" loading="lazy"
+         alt="The review lists three SSH hosts and one FTPS bookmark. The Site preview entry uses port 2222.">
+    <figcaption>Review an import before saving anything. These are example sites.</figcaption>
+  </figure>
+
+  <h2 id="writes">What it writes</h2>
+  <p>The import is appended to the end of <code>~/.ssh/config</code>. Nothing already in
+  the file is changed. If the file does not exist, it is created. A FileZilla folder with
+  two SFTP sites in it comes out like this:</p>
+<pre tabindex="0"><code># Imported from FileZilla by Owlery on 2026-12-08.
+# Ordinary ssh config from here on: `ssh &lt;name&gt;` and `scp` work too, and
+# editing or deleting any of it is yours to do — Owlery only ever appends.
+# Saved passwords in the source file were NOT copied here. Owlery asks, and
+# stores a password only in your keyring and only if you tick the box.
+
+Host work-prod
+    HostName prod.example.com
+    User deploy
+    IdentityFile /home/you/.ssh/id_ed25519
+
+Host work-staging
+    HostName staging.example.com
+    Port 2222
+    User deploy</code></pre>
+  <ul>
+    <li><strong>Names become <code>Host</code> names.</strong> Letters are lowercased, and
+    spaces and other symbols become hyphens, because ssh splits a <code>Host</code> line at
+    spaces and treats <code>*</code> and <code>?</code> as wildcards. The FileZilla folder
+    becomes part of the name, so a site called &ldquo;prod&rdquo; in a folder called
+    &ldquo;Work&rdquo; becomes <code>work-prod</code>, and two sites called
+    &ldquo;prod&rdquo; in different folders stay apart.</li>
+    <li><strong>Only four facts per site are written:</strong> <code>HostName</code>,
+    <code>Port</code> (only when it is not 22), <code>User</code> and
+    <code>IdentityFile</code>.</li>
+    <li><strong>It is ordinary ssh config.</strong> After the import, <code>ssh
+    work-prod</code> and <code>scp file work-prod:</code> work in your terminal too. Edit or
+    delete the entries as you would any other.</li>
+    <li><strong>Running it twice is safe.</strong> A name already in your config is left
+    alone and reported as skipped, so a hand edit survives a second import.</li>
+  </ul>
+
+  <h2 id="ftp">FTP and FTPS sites</h2>
+  <p>An FTP server cannot be described by an ssh <code>Host</code> entry, so FTP and FTPS
+  sites become bookmarks in Owlery&rsquo;s sidebar instead, holding an
+  <code>ftp://</code> or <code>ftps://</code> address. A site that was in a FileZilla folder
+  lands in a sidebar folder with the same name. The sidebar&rsquo;s folders do not nest, so a site in
+  &ldquo;Clients/Acme&rdquo; goes into one folder with that name.</p>
+  <ul>
+    <li><strong>One change is made on purpose.</strong> FileZilla has an FTP setting that
+    uses TLS when the server offers it, and sends everything in the clear when it does
+    not. Owlery has no such mode, so these sites arrive as <code>ftps://</code>, which
+    requires TLS. If that server has no TLS, the connection fails instead of quietly
+    sending your password unencrypted. The import window says so beside each one. If you
+    do mean to use plain FTP, edit the bookmark to <code>ftp://</code>. Owlery will ask
+    before connecting without encryption.</li>
+    <li>Sites set to require explicit TLS come across as <code>ftps://</code>, and sites
+    set to plain FTP only come across as <code>ftp://</code>.</li>
+    <li>A bookmark opens wherever the server puts you. FileZilla&rsquo;s remembered remote
+    folder is not carried over.</li>
+  </ul>
+
+  <h2 id="passwords">Why saved passwords are left behind</h2>
+  <p>FileZilla can keep saved passwords in the same <code>sitemanager.xml</code>. Owlery
+  does not copy them anywhere. Its importer has no place to hold a password, so one cannot
+  end up in your ssh config by mistake. It counts the passwords it found and tells you in the
+  import window, and the comment above the imported hosts says they were not copied.</p>
+  <p>The first time you connect to one of those sites, Owlery asks for the password. It
+  stays in memory until the transfer daemon stops. It is saved only if you tick
+  <span class="ui">Remember this password</span>, and then in your desktop keyring, or in a
+  file Owlery encrypts under a master password if you have no keyring. If the server
+  accepts an ssh key, this is a good moment to start using one instead.</p>
+
+  <h2 id="skipped">What is skipped, and told to you</h2>
+  <p>Every site left out is named in the import window with its reason. A site is skipped
+  when:</p>
+  <ul>
+    <li>it uses a protocol the importer does not bring across. That covers FileZilla&rsquo;s
+    S3, WebDAV, HTTP and HTTPS sites and its cloud storage types, such as Google Drive,
+    Dropbox, OneDrive and Backblaze B2. Owlery itself connects to S3-compatible storage and
+    WebDAV, but those sites have to be set up again: with
+    <span class="ui">Set up S3-compatible storage…</span> on the connect sheet, or by typing
+    a <code>webdavs://</code> address;</li>
+    <li>it uses FTPS with TLS from the first byte, usually on port 990. Owlery does not
+    support that older form. Most servers that offer it also accept explicit TLS on port
+    21, so try typing <code>ftps://user@host</code> on the connect sheet;</li>
+    <li>it has no host name;</li>
+    <li>your ssh config already has a host with that name, or your sidebar already has a
+    bookmark for that FTP address. What you already have wins;</li>
+    <li>its host name, user name or key file contains a line break, a control character, or
+    a space where ssh would read two values. Such a field could otherwise add lines of its
+    own to your ssh config, which matters when the file came from someone else. The reason
+    names the field and does not repeat its contents.</li>
+  </ul>
+
+  <h2 id="lost">What does not carry over</h2>
+  <ul>
+    <li>Saved passwords, on purpose (above).</li>
+    <li>Default local and remote folders, transfer settings, character set and comments
+    stored with each site. Only the host, port, user and key file are read.</li>
+    <li>FileZilla&rsquo;s queue, history and global settings. These are not read at
+    all.</li>
+    <li>S3, WebDAV and cloud sites (above).</li>
+  </ul>
+
+  <h2 id="putty">PuTTY sessions</h2>
+  <p>The same import reads <code>~/.putty/sessions</code>. SSH sessions become
+  <code>Host</code> entries; telnet, rlogin and serial sessions are skipped. PuTTY does not
+  save passwords in its session files, so there are none to leave behind. A
+  <code>.ppk</code> key cannot be read by ssh, so it is written as a commented-out
+  <code>IdentityFile</code> line, and the import window shows the command to convert it:</p>
+<pre tabindex="0"><code>puttygen key.ppk -O private-openssh -o &lt;newkey&gt;</code></pre>
+  <p>Point the <code>IdentityFile</code> line at the new file and remove the
+  <code>#</code>.</p>
+
+  <h2 id="undo">Undoing an import</h2>
+  <p>Owlery only appends, so undoing is a plain edit. Open <code>~/.ssh/config</code> and
+  delete the block below the <code># Imported from FileZilla by Owlery</code> comment. To
+  remove an imported FTP bookmark, select it in the sidebar and press
+  <kbd>Delete</kbd>.</p>
+
+  <h2 id="next">Next</h2>
+  <ul class="more">
+    <li><a href="/">What Owlery is</a>, and what it promises.</li>
+    <li><a href="/guides/proxyjump/">Using ProxyJump</a>, if some of your sites sit behind a
+    jump host.</li>
+    <li><a href="/guides/resume-interrupted-sftp-upload/">How Owlery resumes an interrupted
+    upload</a>.</li>
+  </ul>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <nav aria-label="All pages">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/sftp-client-linux/">An SFTP client for Linux</a></li>
+        <li><a href="/switch-from-filezilla/" aria-current="page">Switch from FileZilla</a></li>
+        <li><a href="/winscp-for-linux/">WinSCP for Linux</a></li>
+        <li><a href="/transmit-for-linux/">Transmit for Linux</a></li>
+        <li><a href="/guides/resume-interrupted-sftp-upload/">Resume an interrupted upload</a></li>
+        <li><a href="/guides/proxyjump/">Using ProxyJump</a></li>
+      </ul>
+    </nav>
+    <p>Owlery is built and works, and is not released yet. To hear when it is:
+    <a href="mailto:hello@owlery.io?subject=Owlery">hello@owlery.io</a></p>
+    <p>Free software, <span class="mono">GPL-3.0-or-later</span>. Linux only. No account, no telemetry.</p>
+    <p>This site loads nothing from anywhere else: no scripts, no analytics, no outside fonts.</p>
+  </div>
+</footer>
+</body>
+</html>

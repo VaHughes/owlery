@@ -1,0 +1,140 @@
+# systemd user unit. Install to ~/.config/systemd/user/ and:
+#   systemctl --user enable --now owlery-daemon
+#
+# `owlery-askpass` must sit beside `owlery-daemon` in the same directory: the
+# daemon points ssh at it by looking next to its own executable, which is how a
+# password-authenticated host gets a prompt at all.
+#
+# A user unit, not a system one: the daemon acts as you, reads your ~/.ssh, and talks
+# to your session bus. There is nothing here that wants root.
+
+[Unit]
+Description=Owlery transfer daemon
+Documentation=https://owlery.io
+# The session bus is the whole interface; without it there is nothing to serve.
+After=dbus.socket
+Requires=dbus.socket
+
+# The queue is crash-safe, so being restarted is survivable by design — but a
+# crash loop should still be visible rather than silently eating the CPU.
+#
+# In [Unit], which is where systemd has wanted them since v229. They were in
+# [Service], where they are *ignored with a warning nobody reads* — so the
+# guard this unit believed it had was not in force, and the fresh-install
+# failure below restarted for ever instead of stopping after five. Checked with
+# `systemd-analyze --user verify`, which says so in one line.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/owlery-daemon
+
+# **If you use an ssh-agent, read this.** A user unit inherits the systemd user
+# *manager's* environment, not your graphical session's, and SSH_AUTH_SOCK is
+# usually not in it — so the same daemon that authenticates fine from a terminal
+# cannot see your agent when started here. What you get is not an error about an
+# agent: it is `Permission denied (publickey)`, or a passphrase prompt for a key
+# you deliberately loaded once.
+#
+# Owlery covers the common case by itself: with SSH_AUTH_SOCK unset it adopts a
+# socket found at the conventional places under $XDG_RUNTIME_DIR, which is where
+# the usual `ssh-agent.service` and gnome-keyring put one. It never overrides a
+# value you have set. Either way the daemon says which agent it found, or that
+# it found none, in its first few log lines.
+#
+# If your agent lives somewhere else, put it in the manager's environment:
+#
+#   systemctl --user import-environment SSH_AUTH_SOCK
+#
+# or, so it survives a reboot, ~/.config/environment.d/ssh-agent.conf:
+#
+#   SSH_AUTH_SOCK=%t/ssh-agent.socket
+#
+# Agent *forwarding* needs nothing from Owlery: `ForwardAgent yes` in your
+# ssh_config reaches ssh(1) like every other directive, because we hand it your
+# config and let it resolve everything.
+Restart=on-failure
+RestartSec=2
+
+# It needs the network, the user's SSH material and its own state directory. It does
+# not need anything else, so it does not get anything else.
+NoNewPrivileges=true
+
+# One rule governs this whole block, and all three of the mistakes it has
+# already made are the same mistake: **a sandbox may not take away the thing the
+# program is for.** This daemon's entire job is writing files where the user
+# asks, and the places they ask for are ordinary ones. Everything that can be
+# locked down without touching that is locked down further below.
+#
+# `full`, not `strict`. Strict mounts the *whole* hierarchy read-only bar
+# /dev, /proc and /sys, which reaches /tmp, /var/tmp, /mnt, /media and /srv —
+# every one of them somewhere a person plausibly puts a file. Measured on the
+# installed unit: a download to /tmp failed `Read-only file system (os error
+# 30)`, retried to the attempt cap, and gave up. `full` protects /usr, /boot
+# and /efi — the places a file transfer client should indeed never write — and
+# leaves the rest to the user.
+#
+# Do not "fix" this by adding the paths back with `ReadWritePaths=`. That is a
+# list of every directory anyone might ever download into, which is not a list
+# anybody can finish.
+ProtectSystem=full
+
+# Deliberately NOT `PrivateTmp=true`, and this one is worse than the other two
+# because it does not fail — it *succeeds wrongly*. PrivateTmp gives the service
+# its own /tmp and /var/tmp, so a download to either lands in a namespace nobody
+# else can see. Measured on the installed unit: a 2.4 MB file reported `done`,
+# 2400000 of 2400000 bytes, journalled as a completed operation, and
+# `ls /tmp/…` says it is not there. Nothing is lost from the server, but the
+# user asked for a file, was told they had it, and do not have it.
+#
+# Isolation would buy nothing in exchange: this daemon keeps its working files
+# beside the destination (`.filepart`) and in its state directory, and puts
+# nothing in /tmp at all. It also hid any ssh-agent socket living under /tmp,
+# which is where a plain `ssh-agent` still puts one.
+
+# Deliberately NOT `ProtectHome=read-only`. It was, and it made every download
+# fail with a read-only filesystem: the place a user asks for is most often
+# under $HOME. Verified with `systemd-run --user -p ProtectHome=read-only
+# touch ~/x`, which is blocked.
+
+# `StateDirectory`, not `ReadWritePaths=%S/owlery`. The two grant the same write
+# access, but `ReadWritePaths` only *permits* a directory — it does not create
+# one, and a path that is not there is a fatal namespace error rather than a
+# warning. So the unit as shipped could not start on a machine that had never
+# run the daemon before, which is every machine on the day it installs it:
+#
+#   Failed to set up mount namespacing: ~/.local/state/owlery: No such file or
+#   directory ... Failed at step NAMESPACE ... status=226/NAMESPACE
+#
+# and then a restart loop until `StartLimitBurst` gave up. `StateDirectory`
+# creates it with the right owner and mode first, and makes it writable second.
+StateDirectory=owlery
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+MemoryDenyWriteExecute=true
+# Added 2026-12-09, each checked by running the transport and daemon test
+# suites (ssh, FTP, FTPS, inotify) under the same properties. None of them is
+# a thing a file-transfer daemon or the ssh it starts has any use for.
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictNamespaces=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+# AF_NETLINK: getaddrinfo asks the kernel which address families are up.
+# AF_VSOCK: systemd's own ssh drop-in (`ssh vsock/<cid>`, for VMs) connects
+# through it, and ssh reads the system config again since the mirror.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK AF_VSOCK
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# No core files: the daemon and its ssh processes hold passwords (main.rs also
+# sets this, for a daemon started some other way).
+LimitCORE=0
+
+[Install]
+WantedBy=default.target

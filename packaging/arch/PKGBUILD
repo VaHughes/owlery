@@ -1,0 +1,122 @@
+# Maintainer: Joshua Hughes <https://github.com/VaHughes/owlery/issues>
+#
+# The Arch package. The same file serves the AUR and a local build: before a
+# release is tagged there is no tarball to download, so `build-local.sh` beside
+# this file writes one from the current commit under the name `source` expects,
+# and makepkg uses a file that is already there instead of fetching it.
+
+pkgname=owlery
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='A trustworthy, native SFTP client, with FTP/FTPS, S3 and WebDAV'
+arch=('x86_64' 'aarch64')
+url='https://owlery.io'
+license=('GPL-3.0-or-later')
+# `dbus` and `openssh` are used, not linked: the daemon is a session-bus service
+# and every SFTP connection is a spawned ssh(1). namcap cannot see either.
+depends=(
+  'cairo'
+  'dbus'
+  'glib2'
+  'glibc'
+  'graphene'
+  'gtk4'
+  'hicolor-icon-theme'
+  'libgcc'
+  'openssh'
+  'openssl'
+)
+makedepends=('cargo')
+checkdepends=('dbus' 'python')
+optdepends=(
+  'gnome-keyring: remember passwords and passphrases (any Secret Service provider works)'
+  'kwallet: remember passwords and passphrases on Plasma'
+)
+# Rust objects carry their own LTO bitcode; makepkg's flags break the link.
+options=('!lto')
+install=owlery.install
+# The release's own source tarball (scripts/release.sh), the one its signed
+# SHA256SUMS covers, not GitHub's generated tag archive, whose bytes nobody signed.
+source=("https://github.com/VaHughes/owlery/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+# Set at release from SHA256SUMS. `build-local.sh` passes --skipchecksums.
+sha256sums=('SKIP')
+
+# One environment for every step. Cargo's home goes inside $srcdir and $srcdir
+# is remapped, because a Rust binary records the path of every source file it
+# was built from: left alone, the package would carry the builder's home
+# directory (~/.cargo/registry/...) in each panic message. package() checks.
+_env() {
+  export RUSTUP_TOOLCHAIN=stable
+  export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+  export CARGO_HOME="$srcdir/cargo-home"
+  export CARGO_TARGET_DIR=target
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$srcdir=/usr/src/$pkgname"
+}
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  _env
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  _env
+  # The four programs, not the workspace: `owlery-testkit` is for the tests.
+  cargo build --frozen --release \
+    -p owlery-gtk -p owlery-daemon -p owlery-cli
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  _env
+  # A private bus, and a private home: the tests must not meet a running
+  # daemon or the builder's own settings. (_env has already pinned rustup's
+  # home, which would otherwise move with $HOME.)
+  export HOME="$srcdir/check-home"
+  export XDG_CONFIG_HOME="$HOME/.config" XDG_STATE_HOME="$HOME/.local/state"
+  export XDG_DATA_HOME="$HOME/.local/share" XDG_CACHE_HOME="$HOME/.cache"
+  mkdir -p "$HOME"
+  dbus-run-session -- cargo test --frozen --release --workspace
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+
+  local bin
+  for bin in owlery owlery-daemon owlery-askpass owlery-cli; do
+    if grep -qaF -e "$HOME/" -e "$srcdir/" "target/release/$bin"; then
+      echo "$bin records a build path ($HOME or $srcdir); refusing to package it" >&2
+      return 1
+    fi
+  done
+
+  # `owlery-askpass` goes beside `owlery-daemon`: the daemon looks for it next
+  # to its own executable, never on PATH.
+  install -Dm755 -t "$pkgdir/usr/bin" \
+    target/release/owlery \
+    target/release/owlery-daemon \
+    target/release/owlery-askpass \
+    target/release/owlery-cli
+
+  # The unit in the tree runs a copy in ~/.local/bin. A package's lives in /usr/bin.
+  install -Dm644 crates/owlery-daemon/data/owlery-daemon.service \
+    "$pkgdir/usr/lib/systemd/user/owlery-daemon.service"
+  sed -i \
+    -e 's|^ExecStart=%h/.local/bin/owlery-daemon$|ExecStart=/usr/bin/owlery-daemon|' \
+    -e 's|^# systemd user unit\. Install to ~/.config/systemd/user/ and:$|# systemd user unit. To run automations with no window open:|' \
+    "$pkgdir/usr/lib/systemd/user/owlery-daemon.service"
+  grep -qx 'ExecStart=/usr/bin/owlery-daemon' \
+    "$pkgdir/usr/lib/systemd/user/owlery-daemon.service"
+
+  install -Dm644 crates/owlery-daemon/data/io.owlery.Daemon.service \
+    "$pkgdir/usr/share/dbus-1/services/io.owlery.Daemon.service"
+  install -Dm644 crates/owlery-gtk/data/io.owlery.Owlery.desktop \
+    "$pkgdir/usr/share/applications/io.owlery.Owlery.desktop"
+  install -Dm644 crates/owlery-gtk/data/icons/hicolor/scalable/apps/io.owlery.Owlery.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.owlery.Owlery.svg"
+  install -Dm644 crates/owlery-gtk/data/io.owlery.Owlery.metainfo.xml \
+    "$pkgdir/usr/share/metainfo/io.owlery.Owlery.metainfo.xml"
+
+  bash packaging/install-docs.sh "$pkgdir/usr/share"
+}

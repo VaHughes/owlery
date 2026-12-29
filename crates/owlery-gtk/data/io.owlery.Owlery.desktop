@@ -1,0 +1,21 @@
+# Install to ~/.local/share/applications/ (or /usr/share/applications/), then
+# `update-desktop-database` so launchers and docks see it.
+#
+# `%F` is what makes dropping files on the icon work: a dock or launcher that
+# receives a drop runs Exec with the dropped paths in its place. `--send` in
+# front of them is load-bearing — see `cli.rs` — it is what stops a dropped
+# file called `prod` from being read as a host to connect to.
+[Desktop Entry]
+Type=Application
+Name=Owlery
+GenericName=File Transfer Client
+Comment=A trustworthy SFTP client. Drop files here to send them.
+Exec=owlery --send %F
+Icon=io.owlery.Owlery
+Terminal=false
+Categories=Network;FileTransfer;GTK;
+Keywords=sftp;ftp;scp;ssh;transfer;upload;download;
+StartupNotify=true
+# Single-instance: a second launch, or a drop while the window is open, reaches
+# the running window rather than starting another (GApplication, main.rs).
+DBusActivatable=false

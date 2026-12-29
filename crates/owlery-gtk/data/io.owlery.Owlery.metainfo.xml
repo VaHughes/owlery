@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     AppStream metadata: what software centers and Flathub show. Install to
+     /usr/share/metainfo/. Check with `appstreamcli validate - -no-net` and
+     keep <releases> in step with the workspace version (scripts/release.sh
+     refuses a release whose version is missing here). -->
+<component type="desktop-application">
+  <id>io.owlery.Owlery</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>Owlery</name>
+  <summary>Browse servers and transfer files over SFTP, FTPS, S3 and WebDAV</summary>
+  <developer id="io.owlery">
+    <name>Joshua Hughes</name>
+  </developer>
+
+  <description>
+    <p>
+      Owlery is a file transfer client for SFTP, with FTP/FTPS, S3-compatible
+      storage and WebDAV. It reads the hosts in your ssh config and connects
+      with OpenSSH, so your keys, agent, ProxyJump hops and known_hosts work as
+      they do in the terminal.
+    </p>
+    <p>
+      A background service keeps the queue running when you close the
+      window. Reopen Owlery to check progress, pause a transfer or retry
+      an interrupted job. The queue survives a restart.
+    </p>
+    <ul>
+      <li>Owlery checks the size of a staged file before putting it in place</li>
+      <li>Restore saved versions in History within your configured retention limits</li>
+      <li>Check the SSH host key before signing in and get a warning if the key changes</li>
+      <li>Passwords are remembered only if you ask, in your system keyring or an optional encrypted vault</li>
+      <li>Edit remote files in your own editor, and sync or mirror folders with a preview first</li>
+      <li>Import your sites from FileZilla or PuTTY into your ssh config</li>
+    </ul>
+    <p>
+      Free software, with no accounts, no telemetry and no ads.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.owlery.Owlery.desktop</launchable>
+  <url type="homepage">https://owlery.io</url>
+  <url type="bugtracker">https://github.com/VaHughes/owlery/issues</url>
+  <url type="vcs-browser">https://github.com/VaHughes/owlery</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Copy photos to an SFTP server and follow the transfer queue</caption>
+      <image type="source" width="1440" height="810">https://owlery.io/screenshots/transfer.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Monitor upload speed and the remaining time in the dark theme</caption>
+      <image type="source" width="1440" height="810">https://owlery.io/screenshots/transfer-dark.png</image>
+    </screenshot>
+  </screenshots>
+
+  <categories>
+    <category>Network</category>
+    <category>FileTransfer</category>
+  </categories>
+  <keywords>
+    <keyword>sftp</keyword>
+    <keyword>ftp</keyword>
+    <keyword>ssh</keyword>
+    <keyword>s3</keyword>
+    <keyword>webdav</keyword>
+    <keyword>upload</keyword>
+  </keywords>
+
+  <provides>
+    <binary>owlery</binary>
+    <binary>owlery-cli</binary>
+  </provides>
+
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <content_rating type="oars-1.1"/>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#f2eee8</color>
+    <color type="primary" scheme_preference="dark">#262320</color>
+  </branding>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-28" type="development">
+      <description>
+        <p>First public beta for Linux. Try a transfer with copies of your files before relying on Owlery for important data.</p>
+      </description>
+    </release>
+  </releases>
+</component>

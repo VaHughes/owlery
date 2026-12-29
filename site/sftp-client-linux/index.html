@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>An SFTP client for Linux that runs your own OpenSSH | Owlery</title>
+<meta name="description" content="Owlery is a native GTK4 SFTP client for Linux. It uses OpenSSH, ~/.ssh/config, ssh-agent, ProxyJump and known_hosts. Resumable transfers owned by a daemon. Free, GPL. Not released yet.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://owlery.io/sftp-client-linux/">
+<meta property="og:title" content="An SFTP client for Linux that runs your own OpenSSH">
+<meta property="og:description" content="Owlery is a native GTK4 SFTP client for Linux. It uses OpenSSH, ~/.ssh/config, ssh-agent, ProxyJump and known_hosts. Resumable transfers owned by a daemon. Free, GPL. Not released yet.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://owlery.io/sftp-client-linux/">
+<meta property="og:site_name" content="Owlery">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23e8a33d%27%2F%3E%3Cpath%20d%3D%27M14.5%2017%20L10%205.5%20L23%2011.5%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3Cpath%20d%3D%27M49.5%2017%20L54%205.5%20L41%2011.5%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2723%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2723%27%20cy%3D%2730%27%20r%3D%279.4%27%20fill%3D%27%23e8a33d%27%2F%3E%3Ccircle%20cx%3D%2741%27%20cy%3D%2730%27%20r%3D%279.4%27%20fill%3D%27%23e8a33d%27%2F%3E%3Ccircle%20cx%3D%2723%27%20cy%3D%2730%27%20r%3D%273.5%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2741%27%20cy%3D%2730%27%20r%3D%273.5%27%20fill%3D%27%23221d16%27%2F%3E%3Cpath%20d%3D%27M32%2038.5%20L27.8%2045%20L36.2%2045%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="home" href="/">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+        <path d="M14.5 17 L10 5.5 L23 11.5 Z" fill="var(--hi)"/>
+        <path d="M49.5 17 L54 5.5 L41 11.5 Z" fill="var(--hi)"/>
+        <circle cx="32" cy="34" r="23" fill="var(--hi)"/>
+        <circle cx="23" cy="30" r="9.4" fill="var(--accent)"/>
+        <circle cx="41" cy="30" r="9.4" fill="var(--accent)"/>
+        <circle cx="23" cy="30" r="3.5" fill="var(--bg)"/>
+        <circle cx="41" cy="30" r="3.5" fill="var(--bg)"/>
+        <path d="M32 38.5 L27.8 45 L36.2 45 Z" fill="var(--bg)"/>
+      </svg>
+      <span>Owlery</span>
+    </a>
+    <span class="chip"><span class="dot" aria-hidden="true"></span>Not released yet</span>
+    <nav class="site-nav" aria-label="Site">
+      <ul>
+        <li><a href="/sftp-client-linux/" aria-current="page">SFTP on Linux</a></li>
+        <li><a href="/switch-from-filezilla/">From FileZilla</a></li>
+        <li><a href="/winscp-for-linux/">From WinSCP</a></li>
+        <li><a href="/transmit-for-linux/">From Transmit</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="content" class="wrap">
+  <h1>An SFTP client for Linux</h1>
+  <p class="lede">Owlery is a desktop SFTP client built for Linux with Rust and GTK4.
+  It uses OpenSSH to connect, so you can pick a host from your SSH config.</p>
+
+  <div class="status" role="note" aria-label="Release status">
+    <p><strong>Not released yet.</strong> Owlery is built and in daily use, but there is no
+    public download or package. The first
+    release will be 0.1.0. To hear when it is out:
+    <a href="mailto:hello@owlery.io?subject=Owlery">hello@owlery.io</a>.</p>
+  </div>
+
+  <figure class="app-shot">
+    <img src="/screenshots/connect.png" width="660" height="660"
+         alt="The connection window offers an address field, SSH aliases, two panes or just the server.">
+    <figcaption>Pick an SSH host or type its address. Two panes are selected on first use.</figcaption>
+  </figure>
+
+  <h2 id="connect">Connecting</h2>
+  <p>Owlery opens on a connect sheet. It lists the <code>Host</code> entries in your
+  <code>~/.ssh/config</code>, including those in files it pulls in with
+  <code>Include</code>, and shows what each resolves to: the real host name, a port other
+  than 22, or the jump host it goes through. Patterns such as <code>Host *</code> are not
+  listed, because they describe a set of hosts rather than one place to go, but they still
+  apply.</p>
+  <p>You can also type an address instead of picking a host. The field accepts an ssh
+  alias or <code>user@host</code>, exactly as you would type it after <code>ssh</code>, and
+  also <code>ftp://</code>, <code>ftps://</code>, <code>webdav://</code>,
+  <code>webdavs://</code> and <code>s3://</code> addresses. To skip the sheet, start it
+  with a host: <code>owlery prod /var/www</code>.</p>
+  <p>Owlery reads your config only for the names. What a name means, including
+  <code>HostName</code>, <code>Port</code>, <code>User</code>, <code>IdentityFile</code>
+  and <code>ProxyJump</code>, is asked of <code>ssh -G</code>. The connection itself is
+  <code>ssh</code> with the SFTP subsystem. The native build uses your system&rsquo;s
+  OpenSSH. The Flatpak uses its runtime&rsquo;s version, which may have different
+  system settings or lack a command you use in <code>ProxyCommand</code>.</p>
+
+  <h2 id="trust">Trust</h2>
+  <ul>
+    <li><strong>Host keys come first.</strong> Owlery asks OpenSSH for the server key
+    before offering a password or login key. The server may see your username.
+    Owlery checks the <code>known_hosts</code> files, including hashed entries.
+    The verdict is one of
+    five: trusted before, never seen, a new key type, a changed key, or a revoked key.</li>
+    <li><strong>A changed key is hard to accept by reflex.</strong> You have to type the
+    last six characters of the new fingerprint. A revoked key cannot be accepted. Accepted
+    keys are added to your own <code>known_hosts</code>, so the terminal agrees with Owlery
+    afterwards.</li>
+    <li><strong>Passwords and passphrases</strong> are asked for when ssh needs them, held
+    in memory until the daemon stops, and saved only if you tick
+    <span class="ui">Remember this password</span>.</li>
+  </ul>
+
+  <h2 id="transfers">Transfers</h2>
+  <ul>
+    <li><strong>Owned by a daemon, not the window.</strong> <code>owlery-daemon</code> runs
+    the queue. Close the window mid-transfer and the transfer carries on. The queue is saved
+    to disk on every change and survives a crash or a reboot.</li>
+    <li><strong>Size checks.</strong> Each transfer has its own temporary file.
+    Owlery checks the size before putting it in place under the final name.</li>
+    <li><strong>Resume.</strong> After an interruption Owlery checks its record of
+    the source before reusing the partial file. If the record is missing or the
+    source has changed, it starts again.
+    <a href="/guides/resume-interrupted-sftp-upload/">More on resuming</a>.</li>
+    <li><strong>Automatic retries.</strong> A temporary connection failure gets up
+    to five attempts. If the final reply is lost, check both folders before starting again.</li>
+    <li><strong>Server support.</strong> Uploading a new file needs the OpenSSH
+    hardlink extension. Replacing a file needs posix-rename.</li>
+    <li><strong>Honest progress.</strong> A running job shows its speed and time left. A
+    stalled one drops to zero instead of showing the speed it used to have.</li>
+    <li><strong>Speed limits</strong> per server, and an optional daily time window with its
+    own limit.</li>
+  </ul>
+
+  <h2 id="daily">Day to day</h2>
+  <ul>
+    <li><strong>Two panes</strong>, local on the left and remote on the right, or one pane
+    if you prefer. <kbd>F5</kbd> copies the selection to the other side, <kbd>F6</kbd> moves
+    it, <kbd>F2</kbd> renames, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> makes a folder,
+    and <kbd>Delete</kbd> deletes after telling you what it is about to remove. Drag and
+    drop works too, including from another application onto the remote pane.</li>
+    <li><strong>Undo.</strong> With version history enabled, Owlery keeps earlier
+    copies within the limits you set. <kbd>Ctrl</kbd>+<kbd>H</kbd> shows which
+    changes you can still undo. Keep independent backups.</li>
+    <li><strong>Tabs.</strong> <kbd>Ctrl</kbd>+<kbd>T</kbd> opens a tab with its own
+    session and both panes. Tabs on the same server are told apart by folder.</li>
+    <li><strong>Bookmarks.</strong> <kbd>Ctrl</kbd>+<kbd>D</kbd> saves both panes&rsquo;
+    folders. Bookmarks go in folders and can be tagged PROD, STAGE or DEV. They are kept in
+    <code>~/.config/owlery/bookmarks.json</code>.</li>
+    <li><strong>Edit in place.</strong> <kbd>Ctrl</kbd>+<kbd>E</kbd> opens a remote file in
+    your editor and uploads it on every save. A save is refused if the file changed on the
+    server in the meantime.</li>
+    <li><strong>Sync with a preview.</strong>
+    <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> lists what it would do, with a reason on
+    every row. Nothing happens until you agree. A mirror that also deletes is a separate
+    tick.</li>
+    <li><strong>Automations.</strong> Scheduled or watched folder syncs over SFTP that keep
+    running in the daemon. They add and replace, and never delete.</li>
+    <li><strong>Light and dark</strong> follow your desktop and change live. The window fits
+    half of a 1920-pixel screen.</li>
+  </ul>
+
+  <h2 id="cli">From a terminal</h2>
+  <p><code>owlery-cli</code> talks to the same daemon and uses the same saved bookmarks. It
+  lists files, copies or moves single files, deletes a reviewed remote file, and previews a
+  folder sync. Anything that changes a file asks you to type <code>yes</code>, or takes
+  <code>--yes</code> in a script.</p>
+<pre tabindex="0"><code>owlery-cli ls 'Production' logs
+owlery-cli cp 'Production' build.tar.gz releases/build.tar.gz --yes
+owlery-cli sync 'Production' --dry-run --mirror --exclude '.git'</code></pre>
+
+  <h2 id="needs">What it needs</h2>
+  <ul>
+    <li>Linux, with GTK4 and a D-Bus session, which a Linux desktop already has.</li>
+    <li>The OpenSSH client, <code>ssh</code>.</li>
+    <li>Optional: a Secret Service keyring, such as GNOME Keyring or KWallet, to remember
+    passwords. Without one, Owlery can keep them in a file it encrypts under a master
+    password.</li>
+  </ul>
+  <p>The Arch package starts a systemd user service on demand. The Flatpak
+  bundle uses the GNOME 51 runtime and needs broad file access for transfers
+  to mounted drives. Neither build requires an Owlery account.</p>
+
+  <h2 id="other">Other ways to use SFTP on Linux</h2>
+  <p>You may not need a separate client. Your file manager can usually open an
+  <code>sftp://</code> address, and that is often enough for a quick copy. The command line
+  has <code>sftp</code>, <code>scp</code> and <code>rsync</code>, which are scriptable and
+  everywhere. Owlery is for the work in between: many servers, long queues, files that must
+  not be half-written, and replacements you want to be able to undo.</p>
+
+  <h2 id="next">Next</h2>
+  <ul class="more">
+    <li><a href="/switch-from-filezilla/">Switch from FileZilla</a>: import your sites in
+    one step.</li>
+    <li><a href="/guides/proxyjump/">How to use ProxyJump</a>.</li>
+    <li><a href="/">The short version</a>, and what Owlery promises.</li>
+  </ul>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <nav aria-label="All pages">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/sftp-client-linux/" aria-current="page">An SFTP client for Linux</a></li>
+        <li><a href="/switch-from-filezilla/">Switch from FileZilla</a></li>
+        <li><a href="/winscp-for-linux/">WinSCP for Linux</a></li>
+        <li><a href="/transmit-for-linux/">Transmit for Linux</a></li>
+        <li><a href="/guides/resume-interrupted-sftp-upload/">Resume an interrupted upload</a></li>
+        <li><a href="/guides/proxyjump/">Using ProxyJump</a></li>
+      </ul>
+    </nav>
+    <p>Owlery is built and works, and is not released yet. To hear when it is:
+    <a href="mailto:hello@owlery.io?subject=Owlery">hello@owlery.io</a></p>
+    <p>Free software, <span class="mono">GPL-3.0-or-later</span>. Linux only. No account, no telemetry.</p>
+    <p>This site loads nothing from anywhere else: no scripts, no analytics, no outside fonts.</p>
+  </div>
+</footer>
+</body>
+</html>

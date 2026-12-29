@@ -1,0 +1,20 @@
+# The theme layer: token types, the ThemeSource seam, and
+# the one-CssProvider plumbing. The `gtk` feature exists so a headless consumer
+# (the daemon, or a test) can take the pure token/CSS logic without linking GTK.
+
+[package]
+name = "owlery-theme"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["gtk"]
+gtk = ["dep:gtk4"]
+
+[dependencies]
+gtk4 = { workspace = true, optional = true }
+
+[lints]
+workspace = true

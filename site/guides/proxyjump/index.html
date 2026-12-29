@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to use ProxyJump in ~/.ssh/config (and ssh -J) | Owlery</title>
+<meta name="description" content="How to reach a server behind a bastion with ProxyJump in ~/.ssh/config or ssh -J, including chains of jump hosts, and how Owlery uses the same setup for SFTP with nothing extra to configure.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://owlery.io/guides/proxyjump/">
+<meta property="og:title" content="How to use ProxyJump">
+<meta property="og:description" content="How to reach a server behind a bastion with ProxyJump in ~/.ssh/config or ssh -J, including chains of jump hosts, and how Owlery uses the same setup for SFTP with nothing extra to configure.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://owlery.io/guides/proxyjump/">
+<meta property="og:site_name" content="Owlery">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23e8a33d%27%2F%3E%3Cpath%20d%3D%27M14.5%2017%20L10%205.5%20L23%2011.5%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3Cpath%20d%3D%27M49.5%2017%20L54%205.5%20L41%2011.5%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2723%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2723%27%20cy%3D%2730%27%20r%3D%279.4%27%20fill%3D%27%23e8a33d%27%2F%3E%3Ccircle%20cx%3D%2741%27%20cy%3D%2730%27%20r%3D%279.4%27%20fill%3D%27%23e8a33d%27%2F%3E%3Ccircle%20cx%3D%2723%27%20cy%3D%2730%27%20r%3D%273.5%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2741%27%20cy%3D%2730%27%20r%3D%273.5%27%20fill%3D%27%23221d16%27%2F%3E%3Cpath%20d%3D%27M32%2038.5%20L27.8%2045%20L36.2%2045%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="home" href="/">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+        <path d="M14.5 17 L10 5.5 L23 11.5 Z" fill="var(--hi)"/>
+        <path d="M49.5 17 L54 5.5 L41 11.5 Z" fill="var(--hi)"/>
+        <circle cx="32" cy="34" r="23" fill="var(--hi)"/>
+        <circle cx="23" cy="30" r="9.4" fill="var(--accent)"/>
+        <circle cx="41" cy="30" r="9.4" fill="var(--accent)"/>
+        <circle cx="23" cy="30" r="3.5" fill="var(--bg)"/>
+        <circle cx="41" cy="30" r="3.5" fill="var(--bg)"/>
+        <path d="M32 38.5 L27.8 45 L36.2 45 Z" fill="var(--bg)"/>
+      </svg>
+      <span>Owlery</span>
+    </a>
+    <span class="chip"><span class="dot" aria-hidden="true"></span>Not released yet</span>
+    <nav class="site-nav" aria-label="Site">
+      <ul>
+        <li><a href="/sftp-client-linux/">SFTP on Linux</a></li>
+        <li><a href="/switch-from-filezilla/">From FileZilla</a></li>
+        <li><a href="/winscp-for-linux/">From WinSCP</a></li>
+        <li><a href="/transmit-for-linux/">From Transmit</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="content" class="wrap">
+  <h1>How to use ProxyJump</h1>
+  <p class="lede">Many servers cannot be reached directly. You first log in to a jump host,
+  often called a bastion, and go on from there. OpenSSH&rsquo;s <code>ProxyJump</code>
+  does that in one step, for <code>ssh</code>, <code>scp</code>, <code>sftp</code> and
+  anything else built on them.</p>
+
+  <h2 id="once">Once, from the command line: <code>ssh -J</code></h2>
+<pre tabindex="0"><code>$ ssh -J admin@bastion.example.com deploy@10.0.1.20</code></pre>
+  <p>ssh connects to <code>bastion.example.com</code> as <code>admin</code>, opens a
+  forwarded connection from there to <code>10.0.1.20</code>, and logs you in to that as
+  <code>deploy</code>. Nothing is stored on the bastion, and your keys stay on your
+  computer: the second login runs end to end through the tunnel. <code>scp</code> and
+  <code>sftp</code> take the same option:</p>
+<pre tabindex="0"><code>$ sftp -J admin@bastion.example.com deploy@10.0.1.20
+$ scp -J admin@bastion.example.com site.tar.gz deploy@10.0.1.20:/srv/</code></pre>
+  <p>Several jumps are separated by commas, and are visited in order:</p>
+<pre tabindex="0"><code>$ ssh -J admin@bastion.example.com,admin@inner.example.com deploy@10.0.1.20</code></pre>
+
+  <h2 id="config">Every time: <code>ProxyJump</code> in <code>~/.ssh/config</code></h2>
+  <p>Typing <code>-J</code> gets old. Put it in your config instead:</p>
+<pre tabindex="0"><code>Host bastion
+    HostName bastion.example.com
+    User admin
+    IdentityFile ~/.ssh/id_ed25519
+
+Host app1
+    HostName 10.0.1.20
+    User deploy
+    ProxyJump bastion</code></pre>
+  <p>Now <code>ssh app1</code>, <code>sftp app1</code> and <code>scp file app1:</code> all
+  go through the bastion. <code>ProxyJump bastion</code> names the <code>Host</code> entry
+  above it, so the bastion&rsquo;s own user, port and key come from that entry.</p>
+
+  <h3>Many servers behind one bastion</h3>
+  <p>A pattern saves writing the line for each server:</p>
+<pre tabindex="0"><code>Host *.internal.example.com
+    ProxyJump bastion</code></pre>
+  <p>Any host name matching the pattern now goes through the bastion, whether it comes
+  from a <code>Host</code> entry or is typed in full.</p>
+
+  <h3>Things worth knowing</h3>
+  <ul>
+    <li><strong>Options on the command line apply to the destination, not the jump
+    host.</strong> To give the bastion its own port, user or key, give it its own
+    <code>Host</code> entry, as above. The ssh manual says the same.</li>
+    <li><strong><code>ProxyJump</code> and <code>ProxyCommand</code> compete.</strong>
+    Whichever comes first in the config for a host wins. If an older config sets
+    <code>ProxyCommand</code> for a host, a later <code>ProxyJump</code> is ignored.</li>
+    <li><strong><code>ProxyJump none</code></strong> turns it off for a host that would
+    otherwise match a pattern.</li>
+    <li><strong>See what ssh will actually do</strong> with <code>ssh -G app1</code>, which
+    prints the resolved settings without connecting. Look for the
+    <code>proxyjump</code> line.</li>
+    <li><strong>Each host key is checked.</strong> ssh checks the bastion&rsquo;s key and
+    the destination&rsquo;s key against your <code>known_hosts</code>.</li>
+  </ul>
+
+  <h2 id="owlery">In Owlery: nothing extra to set up</h2>
+  <p>Owlery does not have its own jump host setting, because it does not need one. Every
+  SFTP connection it makes is your system&rsquo;s <code>ssh</code> program, given the host
+  name from your config. ssh reads <code>ProxyJump</code> and does the rest, exactly as it
+  does in a terminal.</p>
+  <ul>
+    <li>The connect sheet lists <code>app1</code> with a <span class="ui">via
+    bastion</span> tag beside it, taken from <code>ssh -G</code>, so you can see which
+    hosts go through a jump before you connect.</li>
+    <li>Before any credential is sent, Owlery has ssh fetch the destination server&rsquo;s
+    host key through the jump, and checks it against your <code>known_hosts</code>. This is
+    why it does not use <code>ssh-keyscan</code>, which cannot go through a jump host.</li>
+    <li>Keys in your ssh-agent work through the jump as they do in a terminal.</li>
+    <li>There is no field for a jump host on the connect sheet. If a server needs one, put
+    it in <code>~/.ssh/config</code>, and <code>ssh</code>, <code>scp</code> and Owlery
+    will all use it.</li>
+  </ul>
+  <p>A tip: if you have never connected to the bastion before, connect to it once with
+  <code>ssh bastion</code> in a terminal, so you can check its key and have it in your
+  <code>known_hosts</code> before Owlery goes through it.</p>
+
+  <div class="status" role="note" aria-label="Release status">
+    <p><strong>Owlery is not released yet.</strong> Everything above about plain OpenSSH
+    works today. To hear when Owlery is out, write to
+    <a href="mailto:hello@owlery.io?subject=Owlery">hello@owlery.io</a>.</p>
+  </div>
+
+  <h2 id="next">Next</h2>
+  <ul class="more">
+    <li><a href="/switch-from-filezilla/">Switch from FileZilla</a>: turn your saved sites
+    into <code>Host</code> entries.</li>
+    <li><a href="/guides/resume-interrupted-sftp-upload/">Resume an interrupted SFTP
+    upload</a>.</li>
+  </ul>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <nav aria-label="All pages">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/sftp-client-linux/">An SFTP client for Linux</a></li>
+        <li><a href="/switch-from-filezilla/">Switch from FileZilla</a></li>
+        <li><a href="/winscp-for-linux/">WinSCP for Linux</a></li>
+        <li><a href="/transmit-for-linux/">Transmit for Linux</a></li>
+        <li><a href="/guides/resume-interrupted-sftp-upload/">Resume an interrupted upload</a></li>
+        <li><a href="/guides/proxyjump/" aria-current="page">Using ProxyJump</a></li>
+      </ul>
+    </nav>
+    <p>Owlery is built and works, and is not released yet. To hear when it is:
+    <a href="mailto:hello@owlery.io?subject=Owlery">hello@owlery.io</a></p>
+    <p>Free software, <span class="mono">GPL-3.0-or-later</span>. Linux only. No account, no telemetry.</p>
+    <p>This site loads nothing from anywhere else: no scripts, no analytics, no outside fonts.</p>
+  </div>
+</footer>
+</body>
+</html>

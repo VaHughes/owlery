@@ -1,0 +1,93 @@
+# Owlery — a trustworthy, native SFTP client for Linux.
+#
+# Workspace layout is deliberate: the transport and theme layers are libraries with
+# no GTK dependency, so the daemon can link them without dragging in a UI toolkit.
+# See docs/ARCHITECTURE.md for the layout and the reasons.
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/owlery-transport",
+    "crates/owlery-theme",
+    "crates/owlery-settings",
+    "crates/owlery-daemon",
+    "crates/owlery-gtk",
+    "crates/owlery-testkit",
+    "crates/owlery-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+# The floor is the highest of our dependencies' floors, not the lowest: gtk4-rs
+# wants 1.83 and suppaftp 13 — the FTP arm — declares
+# 1.88. Leaving 1.83 here would be a claim the workspace no longer meets, which
+# is worse than a number that moved.
+# Raised to 1.92 on 2026-12-09, when CI first checked it: gtk-rs 0.22 (cairo,
+# gdk-pixbuf) declares 1.92 and aes 0.9 declares 1.89, so 1.88 had already
+# stopped being true without anyone noticing.
+rust-version = "1.92"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/VaHughes/owlery"
+authors = ["Joshua Hughes"]
+
+[workspace.dependencies]
+jiff = "1"
+anyhow = "1"
+# v4_12 (not v4_24 — the system ships GTK 4.22) for CssProvider::load_from_string,
+# the non-deprecated reload path the theme switch depends on.
+gtk4 = { version = "0.11", features = ["v4_12"] }
+async-trait = "0.1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-util", "process", "time"] }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zbus = { version = "6.9", default-features = false, features = ["tokio", "proxy", "service"] }
+# The OS keyring, over the Secret Service D-Bus API — the same bus we already
+# speak, so no C library and no second async runtime. The crypto feature is the
+# encrypted session: secrets never cross the bus in plaintext.
+secret-service = { version = "6", default-features = false, features = ["rt-tokio", "crypto-rust"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+directories = "6"
+# Reading FileZilla's sitemanager.xml. Read-only, no I/O of its own, and no
+# transitive dependencies — the whole crate is a borrowed-DOM parser. Hand-rolling
+# this was the alternative, and someone else's format with entities, attributes
+# and nested folders is exactly where a hand-rolled scanner is subtly wrong.
+roxmltree = "0.21"
+# For known_hosts: hashed entries are HMAC-SHA1 over the hostname, and
+# fingerprints are base64 SHA-256 — both are format requirements, not choices.
+hmac = "0.12"
+sha1 = "0.10"
+sha2 = "0.10"
+base64 = "0.22"
+# S3 multipart part ETags are the MD5 of the part. Used to check that a part a
+# previous attempt left on the server holds these bytes before resuming past it,
+# never as a security boundary.
+md-5 = "0.10"
+# The SFTP arm: spawn the system ssh rather
+# than reimplement it. We spawn it ourselves — the `openssh` crate's session
+# builder is deliberately no longer used, because it forces `BatchMode=yes` and
+# a null stdin, which rules out every password-authenticated host. Its
+# `openssh` feature here is off for the same reason: `Sftp::from_session` is the
+# entry point that would drag it back in.
+openssh-sftp-client = { version = "0.15.12", default-features = false }
+# The legacy checkbox: FTP and FTPS, behind the same `Transport` trait.
+#
+# `tokio` rather than the `smol` arm because the daemon is already a tokio
+# runtime, and the alternative is a second executor in the same process for one
+# legacy protocol. `tokio-async-native-tls` rather than a rustls arm because
+# native-tls on Linux is OpenSSL, which reads the distro's trust store — the
+# same CAs the rest of the machine trusts — whereas rustls would make *us*
+# choose the user's trust anchors. The long form of that argument, including
+# what linking a TLS stack costs a crate that owns no crypto, is the module doc
+# of `crates/owlery-transport/src/ftp.rs`.
+suppaftp = { version = "13.1", default-features = false, features = ["tokio", "tokio-async-native-tls"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+todo = "warn"
+dbg_macro = "warn"

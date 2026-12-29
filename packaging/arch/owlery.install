@@ -1,0 +1,17 @@
+post_install() {
+  cat <<'MSG'
+==> Owlery's transfer daemon starts by itself the first time the window or
+    owlery-cli asks for it. To have scheduled and watched syncs run with no
+    window open, enable it for your login:
+        systemctl --user enable --now owlery-daemon
+MSG
+}
+
+post_remove() {
+  cat <<'MSG'
+==> A running daemon keeps running until you log out, or:
+        systemctl --user stop owlery-daemon
+    Your settings and history are kept in ~/.config/owlery and
+    ~/.local/state/owlery; delete them if you do not want them.
+MSG
+}

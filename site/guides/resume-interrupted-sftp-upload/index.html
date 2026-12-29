@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to resume an interrupted SFTP upload (or download) | Owlery</title>
+<meta name="description" content="Resume an interrupted SFTP upload instead of starting again: how Owlery stages to .filepart and survives a closed window, a crash or a reboot, and how to do it by hand with sftp reput and reget.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://owlery.io/guides/resume-interrupted-sftp-upload/">
+<meta property="og:title" content="How to resume an interrupted SFTP upload">
+<meta property="og:description" content="Resume an interrupted SFTP upload instead of starting again: how Owlery stages to .filepart and survives a closed window, a crash or a reboot, and how to do it by hand with sftp reput and reget.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://owlery.io/guides/resume-interrupted-sftp-upload/">
+<meta property="og:site_name" content="Owlery">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23e8a33d%27%2F%3E%3Cpath%20d%3D%27M14.5%2017%20L10%205.5%20L23%2011.5%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3Cpath%20d%3D%27M49.5%2017%20L54%205.5%20L41%2011.5%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2734%27%20r%3D%2723%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2723%27%20cy%3D%2730%27%20r%3D%279.4%27%20fill%3D%27%23e8a33d%27%2F%3E%3Ccircle%20cx%3D%2741%27%20cy%3D%2730%27%20r%3D%279.4%27%20fill%3D%27%23e8a33d%27%2F%3E%3Ccircle%20cx%3D%2723%27%20cy%3D%2730%27%20r%3D%273.5%27%20fill%3D%27%23221d16%27%2F%3E%3Ccircle%20cx%3D%2741%27%20cy%3D%2730%27%20r%3D%273.5%27%20fill%3D%27%23221d16%27%2F%3E%3Cpath%20d%3D%27M32%2038.5%20L27.8%2045%20L36.2%2045%20Z%27%20fill%3D%27%23221d16%27%2F%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="home" href="/">
+      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" focusable="false">
+        <path d="M14.5 17 L10 5.5 L23 11.5 Z" fill="var(--hi)"/>
+        <path d="M49.5 17 L54 5.5 L41 11.5 Z" fill="var(--hi)"/>
+        <circle cx="32" cy="34" r="23" fill="var(--hi)"/>
+        <circle cx="23" cy="30" r="9.4" fill="var(--accent)"/>
+        <circle cx="41" cy="30" r="9.4" fill="var(--accent)"/>
+        <circle cx="23" cy="30" r="3.5" fill="var(--bg)"/>
+        <circle cx="41" cy="30" r="3.5" fill="var(--bg)"/>
+        <path d="M32 38.5 L27.8 45 L36.2 45 Z" fill="var(--bg)"/>
+      </svg>
+      <span>Owlery</span>
+    </a>
+    <span class="chip"><span class="dot" aria-hidden="true"></span>Not released yet</span>
+    <nav class="site-nav" aria-label="Site">
+      <ul>
+        <li><a href="/sftp-client-linux/">SFTP on Linux</a></li>
+        <li><a href="/switch-from-filezilla/">From FileZilla</a></li>
+        <li><a href="/winscp-for-linux/">From WinSCP</a></li>
+        <li><a href="/transmit-for-linux/">From Transmit</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="content" class="wrap">
+  <h1>How to resume an interrupted SFTP upload</h1>
+  <p class="lede">A large upload dies at 80% because the Wi-Fi dropped or the laptop went
+  to sleep. Starting again from zero is the default in many tools. It does not have to be.
+  This guide covers how Owlery resumes, and how to do it with the plain <code>sftp</code>
+  command if you do not use Owlery.</p>
+
+  <div class="status" role="note" aria-label="Release status">
+    <p><strong>Owlery is not released yet.</strong> The first half of this page describes
+    how it works today. The <a href="#plain-sftp">second half</a> works with the OpenSSH
+    tools you already have.</p>
+  </div>
+
+  <h2 id="owlery">How the queue resumes an SFTP transfer</h2>
+  <p>Leave the job in the queue. For a temporary connection failure during
+  transfer, Owlery retries automatically. You can close the window while it works.</p>
+
+  <h3>1. The upload goes to a part file</h3>
+  <p>While <code>backup.tar</code> is uploading, Owlery writes to a temporary
+  file with a unique name in the destination folder. Your own file called
+  <code>backup.tar.filepart</code> stays separate. If another program shows
+  a hidden file starting with <code>.owlery-upload-</code>, leave it alone
+  while the job is in the queue.</p>
+
+  <h3>2. Owlery records the source</h3>
+  <p>When an upload starts from zero, Owlery records the local file&rsquo;s
+  identity, size and modification time. A native installation normally keeps
+  that record in <code>~/.local/state/owlery/resume</code>.</p>
+
+  <h3>3. A retry checks the record</h3>
+  <p>Owlery asks the server how much of the file arrived. If the source
+  still matches the record, the next attempt can start at that offset.
+  If the record is missing or the source has changed, Owlery starts again
+  from zero. Keep the destination folder private. Size and timestamps cannot
+  detect every change another writer could make.</p>
+
+  <h3>4. The finished file is checked before it gets its name</h3>
+  <p>When the last byte is sent, Owlery asks the server to flush the file to disk if it
+  supports that, then asks for the part file&rsquo;s size. Only when the size matches the
+  local file can Owlery put it in place. If the upload resumed from a partial,
+  Owlery also reads the staged file back and compares its bytes before
+  publishing it. Allow for this extra traffic. For a name conflict, a manual copy
+  normally offers to skip, replace or keep both. A choice you saved for
+  uploads can apply automatically. Review it in Settings. After a replacement,
+  check History for a retained version. Size and retention limits apply.
+  Your SFTP server needs the OpenSSH hardlink extension for new files
+  and posix-rename for replacements.</p>
+  <p>If the queue says <span class="ui">Review required</span>, the server
+  may already have made the change. Refresh both folders. To recover a
+  retained version, move any file at that name aside and use
+  <span class="ui">Undo</span> in History.</p>
+
+  <h3>What it survives</h3>
+  <ul>
+    <li><strong>Closing the window.</strong> Transfers belong to a separate process,
+    <code>owlery-daemon</code>. The window only shows the queue. Close it and the upload
+    carries on.</li>
+    <li><strong>A dropped connection while sending bytes.</strong> The job retries after 2, 4,
+    8 and then 16 seconds, up to five attempts. In the meantime the queue shows
+    <span class="ui">trying again</span>. If all five fail, select the job and press
+    <kbd>Enter</kbd> to try again with a fresh count.</li>
+    <li><strong>A crash of the daemon.</strong> The queue is saved to disk on every change.
+    An unfinished upload can resume from its part file. In
+    testing, a 2 GiB upload whose daemon was killed partway through was restarted by
+    systemd and finished on its own, identical to the original.</li>
+    <li><strong>A reboot.</strong> The queue is on disk, so it is still there. The daemon
+    starts again the next time you open Owlery, or at login if you have enabled it with
+    <code>systemctl --user enable owlery-daemon</code>. It checks the part file
+    before continuing.</li>
+  </ul>
+  <p>After a restart, open the window to answer any waiting password prompt.
+  Owlery keeps passwords in memory unless you choose
+  <span class="ui">Remember this password</span> and the save succeeds.</p>
+
+  <h3>Pausing, and removing</h3>
+  <p>Select an active job in the queue and press <kbd>Enter</kbd> to pause it.
+  Press <kbd>Enter</kbd> again to resume. Pressing <kbd>Delete</kbd> removes
+  the job and gives up its resume point. Owlery tries to remove its temporary
+  file, but a disconnected or read-only server can keep a leftover file.
+  Once the final request has started, wait for its result before changing the files.</p>
+
+  <h3>Downloads, and other protocols</h3>
+  <ul>
+    <li><strong>Downloads</strong> use a part file on your own disk. After a pause
+    or restart, Owlery reads the server file again to check the resumed copy.
+    A quick reconnect when downloading to a free name can rely on an unchanged
+    partial and the size and time the server reports. Those cannot detect every
+    edit. Keep the source unchanged during the transfer.</li>
+    <li><strong>FTP and FTPS</strong> can resume on servers that support restarting
+    a transfer at an offset.</li>
+    <li><strong>S3-compatible storage:</strong> uploads over 16 MiB go up in parts, and a
+    retry reuses each part that provably holds the same bytes. Smaller uploads start
+    again.</li>
+    <li><strong>WebDAV:</strong> uploads over 16 MiB resume if the server accepts ranged
+    writes, which Owlery tests first. Servers that do not get one plain upload, which starts
+    again if it is interrupted.</li>
+  </ul>
+
+  <h2 id="plain-sftp">Without Owlery: <code>reput</code> and <code>reget</code></h2>
+  <p>OpenSSH&rsquo;s <code>sftp</code> can resume too. Connect as usual and use
+  <code>reput</code> to resume an upload, or <code>reget</code> to resume a download:</p>
+<pre tabindex="0"><code>$ sftp user@example.com
+sftp&gt; cd backups
+sftp&gt; reput backup.tar
+sftp&gt; reget logs.tar.gz</code></pre>
+  <p><code>reput</code> is the same as <code>put -a</code>, and <code>reget</code> is the
+  same as <code>get -a</code>. In a script, use a batch file:</p>
+<pre tabindex="0"><code>$ printf 'cd backups\nreput backup.tar\n' | sftp -b - user@example.com</code></pre>
+
+  <h3>What to watch for</h3>
+  <ul>
+    <li><strong>It trusts that the partial file matches.</strong> sftp continues from the
+    size of what is already there. Its manual says that if the contents differ, the result
+    is likely to be corrupt. If the local file changed between attempts, or a different
+    file sits under that name, start again with a plain <code>put</code>.</li>
+    <li><strong>The partial file has the real name.</strong> Anyone, or any program, looking
+    at the server mid-upload sees a file that looks complete. Upload under a temporary name
+    and <code>rename</code> it at the end if that matters.</li>
+    <li><strong>Nothing is verified for you.</strong> Compare checksums once it is done:
+    <pre tabindex="0"><code>$ sha256sum backup.tar
+$ ssh user@example.com sha256sum backups/backup.tar</code></pre></li>
+    <li><strong>Flush to disk.</strong> <code>put -f</code> or <code>reput -f</code> asks
+    the server to call <code>fsync</code> once the file is sent, on servers that support
+    it.</li>
+  </ul>
+
+  <h3>Or use rsync</h3>
+  <p>If the server has <code>rsync</code> installed, <code>--partial</code> keeps a partly
+  transferred file so the next run only sends the rest, and rsync checks the result. With
+  <code>--partial-dir</code> the partial file is kept out of the way instead of under its
+  real name:</p>
+<pre tabindex="0"><code>$ rsync --partial-dir=.rsync-partial --progress backup.tar user@example.com:backups/</code></pre>
+
+  <h2 id="next">Next</h2>
+  <ul class="more">
+    <li><a href="/guides/proxyjump/">How to use ProxyJump</a>.</li>
+    <li><a href="/sftp-client-linux/">Owlery as an SFTP client for Linux</a>.</li>
+  </ul>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <nav aria-label="All pages">
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/sftp-client-linux/">An SFTP client for Linux</a></li>
+        <li><a href="/switch-from-filezilla/">Switch from FileZilla</a></li>
+        <li><a href="/winscp-for-linux/">WinSCP for Linux</a></li>
+        <li><a href="/transmit-for-linux/">Transmit for Linux</a></li>
+        <li><a href="/guides/resume-interrupted-sftp-upload/" aria-current="page">Resume an interrupted upload</a></li>
+        <li><a href="/guides/proxyjump/">Using ProxyJump</a></li>
+      </ul>
+    </nav>
+    <p>Owlery is built and works, and is not released yet. To hear when it is:
+    <a href="mailto:hello@owlery.io?subject=Owlery">hello@owlery.io</a></p>
+    <p>Free software, <span class="mono">GPL-3.0-or-later</span>. Linux only. No account, no telemetry.</p>
+    <p>This site loads nothing from anywhere else: no scripts, no analytics, no outside fonts.</p>
+  </div>
+</footer>
+</body>
+</html>
