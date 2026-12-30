@@ -43,7 +43,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-util", "pr
 futures = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-zbus = { version = "6.9", default-features = false, features = ["tokio", "proxy", "service"] }
+zbus = { version = "6.10", default-features = false, features = ["tokio", "proxy", "service"] }
 # The OS keyring, over the Secret Service D-Bus API — the same bus we already
 # speak, so no C library and no second async runtime. The crypto feature is the
 # encrypted session: secrets never cross the bus in plaintext.
