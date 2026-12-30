@@ -28,9 +28,14 @@ both, and to the footer of every page, when one is added.
 - Keep `fonts/OFL.txt` with the fonts.
 - The owlet mark is inline SVG in every page's header and matches the installed app icon.
   A change to it is a change to each file.
-- The four PNGs show the running application in a disposable account with test files and
-  a local SSH server. Review names, paths, hostnames and metadata before replacing them.
-  The two transfer images also appear in the AppStream metadata.
+- The app captures in `screenshots/` show the running application with test files, made-up
+  hosts and throwaway keys. Review names, paths, hostnames and metadata before replacing
+  them. Most have a `-dark` version for dark mode. The two transfer images also appear in
+  the AppStream metadata.
+- `screenshots/social.png` is the picture shown when a page is shared. It uses the same owl
+  as the home page.
+- `.night` keeps the dark palette in both color schemes. Only the transfer animation moves,
+  and it stops for people who ask for reduced motion.
 
 ## Release copy
 
