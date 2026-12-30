@@ -25,6 +25,8 @@ both, and to the footer of every page, when one is added.
   about that app. No prices and no version numbers of other products.
 - **An honest answer beats a confident half-answer.** Say what is missing.
 - **Tokens, not hex.** The CSS uses the same custom properties as the app palette.
+- Keep the `email_off` comments around each page body. Without them Cloudflare rewrites the
+  email links and adds a script.
 - Keep `fonts/OFL.txt` with the fonts.
 - The owlet mark is inline SVG in every page's header and matches the installed app icon.
   A change to it is a change to each file.
