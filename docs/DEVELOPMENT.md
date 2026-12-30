@@ -242,6 +242,23 @@ certificate and verifies the detached signature against the requested primary
 fingerprint, including signatures made by its signing subkeys. Check the
 certificate's identities before publication. It does not install, tag, push or upload.
 
+The Arch build image needs makepkg and the PKGBUILD's dependencies. This one works:
+
+```bash
+podman build -t localhost/owlery-arch-build - <<'EOF'
+FROM docker.io/library/archlinux:base-devel
+RUN pacman -Syu --noconfirm --needed cairo dbus glib2 glibc graphene gtk4 \
+  hicolor-icon-theme libgcc openssh openssl rust python git
+EOF
+OWLERY_ARCH_IMAGE=localhost/owlery-arch-build scripts/release.sh VERSION --out DIR --sign KEY --arch --flatpak
+```
+
+To publish, wait for CI to pass on the release commit before signing. Tag the commit the
+source archive was built from (`git get-tar-commit-id` prints it), upload every file from
+the output directory to a draft release, download them again and compare. Publish the
+release, then the staged site, because the beta guide sends people to the fingerprint on
+the home page. A later commit that only changes `site/` does not need a new build.
+
 To bump the version, change `[workspace.package] version`, the PKGBUILD's `pkgver`
 (and reset `pkgrel=1`), add a `<release>` to
 `crates/owlery-gtk/data/io.owlery.Owlery.metainfo.xml`, and run `cargo build` to update
